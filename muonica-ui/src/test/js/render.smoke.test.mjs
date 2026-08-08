@@ -195,6 +195,7 @@ test("renders authored pages and endpoint reference actions", () => {
 
     assert.match(html, /<p class="eyebrow mb-2">Documentation<\/p>/);
     assert.match(html, /class="documentation-page-link[^>]*data-documentation-page="0"[^>]*aria-current="page"/);
+    assert.match(html, /class="endpoint-link w-full text-left items-start -mx-3 px-3 py-2/);
     assert.match(html, /<h1 class="endpoint-title[^>]*>Getting started<\/h1>/);
     assert.match(html, /data-endpoint-reference="0:0"/);
     assert.match(html, /data-page-try="0:0"/);

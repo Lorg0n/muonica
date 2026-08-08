@@ -737,7 +737,7 @@ function renderNavigation(pages, groups, schemas, selectedKey, selectedPageIndex
             if (method === "OPTIONS") shortMethod = "OPT";
 
             const hasSummary = Boolean(endpoint.summary);
-            return `<button class="endpoint-link w-full text-left flex ${hasSummary ? "items-start" : "items-baseline"} gap-3 -mx-3 px-3 py-2 rounded-lg transition-colors ${selected ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-endpoint="${key}" ${selected ? 'aria-current="page"' : ""} type="button">
+            return `<button class="endpoint-link w-full text-left ${hasSummary ? "items-start" : "items-baseline"} -mx-3 px-3 py-2 rounded-lg transition-colors ${selected ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-endpoint="${key}" ${selected ? 'aria-current="page"' : ""} type="button">
                 <span class="sidebar-method ${hasSummary ? "" : "sidebar-method-path-only"} text-method-${method.toLowerCase()}">${escapeHtml(shortMethod)}</span>
                 <span class="min-w-0 flex-1">
                     ${hasSummary
