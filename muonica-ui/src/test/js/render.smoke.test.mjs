@@ -131,6 +131,15 @@ test("renders badges as styled, escaped metadata", () => {
     assert.match(compact, /docs-badge-deprecated/);
 });
 
+test("renders sidebar badges that can switch between inline and stacked layouts", () => {
+    const html = renderShell(project, undefined, "");
+    const endpointMarkup = html.match(/<button class="endpoint-link[^>]*data-endpoint="0:0"[\s\S]*?<\/button>/)?.[0];
+
+    assert.ok(endpointMarkup);
+    assert.match(endpointMarkup, /sidebar-endpoint-details min-w-0 flex-1" data-sidebar-endpoint-details/);
+    assert.match(endpointMarkup, /sidebar-endpoint-summary" data-sidebar-endpoint-label>Get user<\/span><\/span><code class="sidebar-endpoint-path block truncate">\/users\/\{id\}<\/code><span class="docs-badges docs-badges-compact"/);
+});
+
 test("renders an endpoint as an article flow", () => {
     const selected = { group: project.groups[0], endpoint: project.groups[0].endpoints[0], key: "0:0" };
     const html = renderShell(project, selected, "");

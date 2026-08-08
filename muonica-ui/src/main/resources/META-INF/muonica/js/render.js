@@ -752,10 +752,10 @@ function renderNavigation(pages, groups, schemas, selectedKey, selectedPageIndex
             const hasSummary = Boolean(endpoint.summary);
             return `<button class="endpoint-link w-full text-left ${hasSummary ? "items-start" : "items-baseline"} -mx-3 px-3 py-2 rounded-lg transition-colors ${selected ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-endpoint="${key}" ${selected ? 'aria-current="page"' : ""} type="button">
                 <span class="sidebar-method ${hasSummary ? "" : "sidebar-method-path-only"} text-method-${method.toLowerCase()}">${escapeHtml(shortMethod)}</span>
-                <span class="min-w-0 flex-1">
+                <span class="sidebar-endpoint-details min-w-0 flex-1" data-sidebar-endpoint-details>
                     ${hasSummary
-                        ? `<span class="sidebar-endpoint-meta"><span class="sidebar-endpoint-summary">${escapeHtml(endpoint.summary)}</span>${documentationBadges(endpoint.badges, true)}</span><code class="sidebar-endpoint-path block truncate">${escapeHtml(endpoint.path)}</code>`
-                        : `<span class="sidebar-endpoint-meta"><code class="sidebar-endpoint-title">${escapeHtml(endpoint.path)}</code>${documentationBadges(endpoint.badges, true)}</span>`}
+                        ? `<span class="sidebar-endpoint-meta"><span class="sidebar-endpoint-summary" data-sidebar-endpoint-label>${escapeHtml(endpoint.summary)}</span></span><code class="sidebar-endpoint-path block truncate">${escapeHtml(endpoint.path)}</code>${documentationBadges(endpoint.badges, true)}`
+                        : `<span class="sidebar-endpoint-meta"><code class="sidebar-endpoint-title" data-sidebar-endpoint-label>${escapeHtml(endpoint.path)}</code></span>${documentationBadges(endpoint.badges, true)}`}
                 </span>
             </button>`;
         }).join("")}</nav></div>`;

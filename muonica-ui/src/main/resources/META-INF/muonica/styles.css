@@ -106,9 +106,17 @@ button:focus-visible,
     line-height: 1.45;
 }
 
-.sidebar-endpoint-meta { display: flex; min-width: 0; align-items: center; gap: .45rem; }
+.sidebar-endpoint-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: .45rem;
+}
+.sidebar-endpoint-meta { grid-column: 1; min-width: 0; }
 .sidebar-endpoint-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-endpoint-meta > .sidebar-endpoint-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-endpoint-details > .sidebar-endpoint-path { grid-column: 1 / -1; }
+.sidebar-endpoint-details > .docs-badges-compact { grid-column: 2; grid-row: 1; }
+.sidebar-endpoint-details.sidebar-badges-stacked > .docs-badges-compact { grid-column: 1 / -1; grid-row: 3; margin-top: .35rem; }
 
 .endpoint-link[aria-current="page"] .sidebar-endpoint-path { color: var(--muonica-text); }
 
@@ -204,27 +212,23 @@ button:focus-visible,
 }
 
 .docs-badges-compact {
-    display: inline-flex;
+    display: flex;
     min-width: 0;
-    max-width: 50%;
-    flex: 0 1 auto;
+    max-width: 100%;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: .3rem;
     margin: 0;
-    overflow: hidden;
 }
 
 .docs-badges-compact .docs-badge {
     min-width: 0;
     max-width: 100%;
     min-height: 18px;
-    overflow: hidden;
     padding: 3px 5px;
     font-size: 8px;
     letter-spacing: .06em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 .docs-badge-admin { color: var(--muonica-brand); background: rgba(255, 75, 62, .07); }
 .docs-badge-beta { color: var(--muonica-info); background: rgba(125, 211, 252, .07); }
