@@ -48,6 +48,29 @@ const state = {
 const store = createStore(state, render);
 let sidebarResize;
 
+function setOverlayOpen(name, open) {
+    state[name] = open;
+    const isServerMenu = name === "serverMenuOpen";
+    const overlay = root.querySelector(isServerMenu ? ".server-menu" : "#auth-modal");
+    const control = root.querySelector(isServerMenu ? "#server-menu-toggle" : "#authorize-btn");
+    if (overlay) overlay.hidden = !open;
+    control?.setAttribute("aria-expanded", String(open));
+}
+
+function selectServer(url) {
+    state.serverUrl = url;
+    root.querySelectorAll("[data-server-url]").forEach(option => {
+        const selected = option.dataset.serverUrl === url;
+        option.classList.toggle("server-menu-option-active", selected);
+        option.setAttribute("aria-checked", String(selected));
+    });
+    const server = state.project.servers?.find(candidate => candidate.url === url);
+    const label = root.querySelector("#server-menu-toggle .sr-only");
+    if (label) label.textContent = server?.description || url || "Request server";
+    setOverlayOpen("serverMenuOpen", false);
+    updateCurlPreview(root, state);
+}
+
 function updateSidebarWidth(width) {
     const sidebarWidth = clampSidebarWidth(width);
     state.sidebarWidth = sidebarWidth;
@@ -199,8 +222,8 @@ root.addEventListener("click", async event => {
     const button = event.target.closest("button");
     if (!button) return;
     if (button.matches("#menu-toggle")) return store.update({menuOpen: !state.menuOpen});
-    if (button.matches("#server-menu-toggle")) return store.update({serverMenuOpen: !state.serverMenuOpen});
-    if (button.matches("[data-server-url]")) return store.update({serverUrl: button.dataset.serverUrl, serverMenuOpen: false});
+    if (button.matches("#server-menu-toggle")) return setOverlayOpen("serverMenuOpen", !state.serverMenuOpen);
+    if (button.matches("[data-server-url]")) return selectServer(button.dataset.serverUrl);
     if (button.matches(".endpoint-link")) return selectEndpoint(button.dataset.endpoint);
     if (button.matches(".documentation-page-link")) return store.update({selectedKey: undefined, selectedPageIndex: Number(button.dataset.documentationPage), selectedSchemaName: undefined, menuOpen: false});
     if (button.matches("[data-page-endpoint]")) return selectEndpoint(button.dataset.pageEndpoint);
@@ -220,11 +243,11 @@ root.addEventListener("click", async event => {
         return;
     }
     if (button.matches("#authorize-btn")) {
-        store.update({authorizationModalOpen: true});
+        setOverlayOpen("authorizationModalOpen", true);
         root.querySelector("[data-auth-scheme]")?.focus();
         return;
     }
-    if (button.matches("#auth-close, #auth-cancel")) return store.update({authorizationModalOpen: false});
+    if (button.matches("#auth-close, #auth-cancel")) return setOverlayOpen("authorizationModalOpen", false);
     if (button.matches("#clear-authorization")) {
         state.authorization = clearAuthorization();
         render();
@@ -238,8 +261,8 @@ root.addEventListener("click", async event => {
 });
 
 root.addEventListener("click", event => {
-    if (event.target.matches("[data-auth-backdrop]")) store.update({authorizationModalOpen: false});
-    if (!event.target.closest(".server-menu-wrap") && state.serverMenuOpen) store.update({serverMenuOpen: false});
+    if (event.target.matches("[data-auth-backdrop]")) setOverlayOpen("authorizationModalOpen", false);
+    if (!event.target.closest(".server-menu-wrap") && state.serverMenuOpen) setOverlayOpen("serverMenuOpen", false);
 });
 
 root.addEventListener("submit", event => {
@@ -254,7 +277,9 @@ root.addEventListener("submit", event => {
 
 window.addEventListener("keydown", event => {
     if (event.key === "Escape" && (state.authorizationModalOpen || state.menuOpen || state.serverMenuOpen)) {
-        return store.update(state.authorizationModalOpen ? {authorizationModalOpen: false} : state.menuOpen ? {menuOpen: false} : {serverMenuOpen: false});
+        if (state.authorizationModalOpen) return setOverlayOpen("authorizationModalOpen", false);
+        if (state.menuOpen) return store.update({menuOpen: false});
+        return setOverlayOpen("serverMenuOpen", false);
     }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();

@@ -603,10 +603,10 @@ function authorizationSchemeDetails(scheme) {
 
 function authorizationModal(project, state = {}) {
     const schemes = project.securitySchemes || [];
-    if (!state.authorizationModalOpen || !schemes.length) return "";
+    if (!schemes.length) return "";
     const values = state.authorization || {};
     const configured = schemes.filter(scheme => values[scheme.name]).length;
-    return `<div id="auth-modal" class="auth-modal-backdrop" role="presentation" data-auth-backdrop>
+    return `<div id="auth-modal" class="auth-modal-backdrop" role="presentation" data-auth-backdrop ${state.authorizationModalOpen ? "" : "hidden"}>
         <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
             <div class="auth-modal-header">
                 <div><p class="eyebrow mb-2">Request authorization</p><h2 id="auth-modal-title" class="text-xl font-bold text-white">Authorize API requests</h2></div>
@@ -668,10 +668,10 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01" stroke-linecap="round" stroke-width="2.5"/></svg>
                     <span class="sr-only">${escapeHtml(servers.find(server => server.url === state.serverUrl)?.description || state.serverUrl || "Request server")}</span>
                 </button>
-                ${state.serverMenuOpen ? `<div class="server-menu" role="menu" aria-label="Request server">
+                <div class="server-menu" role="menu" aria-label="Request server" ${state.serverMenuOpen ? "" : "hidden"}>
                     <p class="server-menu-label">Request server</p>
                     ${servers.map(server => `<button class="server-menu-option ${server.url === state.serverUrl ? "server-menu-option-active" : ""}" type="button" role="menuitemradio" aria-checked="${server.url === state.serverUrl}" data-server-url="${escapeHtml(server.url)}"><span>${escapeHtml(server.description || server.url)}</span><small>${escapeHtml(server.url)}</small></button>`).join("")}
-                </div>` : ""}
+                </div>
             </div>` : ""}
             ${schemes.length ? `<button id="authorize-btn" class="authorize-button ${configuredSchemes ? "authorize-button-ready" : ""}" type="button" aria-haspopup="dialog" aria-expanded="${Boolean(state.authorizationModalOpen)}">${escapeHtml(authorizationLabel)}</button>` : ""}
             </div>
