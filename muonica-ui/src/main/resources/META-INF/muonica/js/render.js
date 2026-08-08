@@ -152,11 +152,11 @@ function authCurlValue(scheme) {
             : placeholder;
 }
 
-export function curlFor(endpoint, contentType, body, parameterValues = {}, project = {}, securityGroupIndex = 0) {
+export function curlFor(endpoint, contentType, body, parameterValues = {}, project = {}, securityGroupIndex = 0, serverUrl) {
     let path = resolvePath(endpoint.path, pathValuesFor(endpoint, parameterValues));
     const schemes = Object.fromEntries((project.securitySchemes || []).map(scheme => [scheme.name, scheme]));
     const browserOrigin = globalThis.location?.origin;
-    const baseUrl = browserOrigin && browserOrigin !== "null" ? browserOrigin : "{{baseUrl}}";
+    const baseUrl = String(serverUrl || "").trim().replace(/\/+$/, "") || (browserOrigin && browserOrigin !== "null" ? browserOrigin : "{{baseUrl}}");
     const url = () => `${baseUrl}${path}`;
     const lines = [`curl -X ${endpoint.method} ${url()}`];
     (endpoint.parameters || []).forEach(parameter => {
@@ -302,7 +302,7 @@ function codePanel(endpoint, project, state = {}) {
     const multipart = contentType === "multipart/form-data";
     const defaultCode = schema ? JSON.stringify(exampleForSchema(schema, project.schemas), null, 2) : "";
     const code = state.requestBody ?? defaultCode;
-    const curl = curlFor(endpoint, contentType, multipart ? "" : code, state.parameterValues || {}, project, state.securityGroupIndex || 0);
+    const curl = curlFor(endpoint, contentType, multipart ? "" : code, state.parameterValues || {}, project, state.securityGroupIndex || 0, state.serverUrl);
     const hasBody = content.length > 0;
     const securityGroups = securityGroupsFor(endpoint);
     const protectedEndpoint = securityGroups.length > 0;
@@ -639,6 +639,7 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
     const responses = endpoint?.responses || [];
 
     const schemes = project.securitySchemes || [];
+    const servers = project.servers || [];
     const configuredSchemes = schemes.filter(scheme => state.authorization?.[scheme.name]).length;
     const authorizationLabel = configuredSchemes ? `Authorized · ${configuredSchemes}/${schemes.length}` : "Authorize";
     const sidebarWidth = clampSidebarWidth(state.sidebarWidth);
@@ -661,7 +662,19 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
         <div class="flex items-center gap-3 lg:gap-5 text-sm text-ink-300">
             <span class="hidden sm:inline text-ink-400">v${escapeHtml(project.version || "1.0")}</span>
             <span class="hidden sm:inline w-1.5 h-1.5 rounded-full bg-ink-600"></span>
+            <div class="header-request-actions">
+            ${servers.length ? `<div class="server-menu-wrap">
+                <button id="server-menu-toggle" class="server-button" type="button" aria-label="Choose request server" aria-haspopup="menu" aria-expanded="${Boolean(state.serverMenuOpen)}" title="Choose request server">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01" stroke-linecap="round" stroke-width="2.5"/></svg>
+                    <span class="sr-only">${escapeHtml(servers.find(server => server.url === state.serverUrl)?.description || state.serverUrl || "Request server")}</span>
+                </button>
+                ${state.serverMenuOpen ? `<div class="server-menu" role="menu" aria-label="Request server">
+                    <p class="server-menu-label">Request server</p>
+                    ${servers.map(server => `<button class="server-menu-option ${server.url === state.serverUrl ? "server-menu-option-active" : ""}" type="button" role="menuitemradio" aria-checked="${server.url === state.serverUrl}" data-server-url="${escapeHtml(server.url)}"><span>${escapeHtml(server.description || server.url)}</span><small>${escapeHtml(server.url)}</small></button>`).join("")}
+                </div>` : ""}
+            </div>` : ""}
             ${schemes.length ? `<button id="authorize-btn" class="authorize-button ${configuredSchemes ? "authorize-button-ready" : ""}" type="button" aria-haspopup="dialog" aria-expanded="${Boolean(state.authorizationModalOpen)}">${escapeHtml(authorizationLabel)}</button>` : ""}
+            </div>
         </div>
     </header>
     ${menuOpen ? `<div data-preserve-scroll="mobile-navigation" class="fixed inset-x-0 top-16 z-30 max-h-[calc(100vh-64px)] overflow-y-auto border-b border-ink-800 bg-ink-950 p-6 lg:hidden">

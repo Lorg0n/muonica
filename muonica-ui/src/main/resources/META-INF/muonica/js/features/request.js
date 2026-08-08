@@ -51,7 +51,7 @@ export function updateCurlPreview(root, state) {
     const contentType = editor?.dataset.contentType || Object.keys(endpoint.request?.content || {})[0];
     const securityGroupIndex = state.securityGroupIndexes?.get(state.selectedKey) || state.securityGroupIndex || 0;
     curl.innerHTML = highlightedCurl(curlFor(endpoint, contentType, contentType === "multipart/form-data" ? "" : editor ? editorText(editor) : "",
-        parameterValuesFrom(root, state), state.project, securityGroupIndex));
+        parameterValuesFrom(root, state), state.project, securityGroupIndex, state.serverUrl));
 }
 
 export function validateEditor(root) {
@@ -108,7 +108,7 @@ export async function sendRequest(root, state) {
     try {
         const result = await sendEndpointRequest(endpoint.method, resolvePath(endpoint.path, pathValuesFor(endpoint, parameterValues)), requestBody,
             multipart ? "multipart/form-data" : contentType, endpoint, state.project, state.authorization, parameterValues,
-            state.securityGroupIndexes?.get(state.selectedKey) || state.securityGroupIndex || 0);
+            state.securityGroupIndexes?.get(state.selectedKey) || state.securityGroupIndex || 0, state.serverUrl);
         if (!button.isConnected) return;
         const successful = result.response.ok;
         status.textContent = `${result.response.status} ${result.response.statusText || (successful ? "OK" : "Response")}`;

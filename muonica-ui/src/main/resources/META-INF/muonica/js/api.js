@@ -152,7 +152,7 @@ export async function loadProject() {
     return response.json();
 }
 
-export async function sendEndpointRequest(method, path, body, contentType, endpoint, project, authorization = {}, parameterValues = {}, securityGroupIndex = 0) {
+export async function sendEndpointRequest(method, path, body, contentType, endpoint, project, authorization = {}, parameterValues = {}, securityGroupIndex = 0, serverUrl) {
     const headers = { Accept: "application/json" };
     const hasBody = body !== undefined && body !== null && body !== "";
     const requestParameters = endpointParametersForRequest(endpoint, parameterValues, path);
@@ -170,10 +170,14 @@ export async function sendEndpointRequest(method, path, body, contentType, endpo
 
     requestParameters.cookies.forEach(cookie => setCookie(cookie.name, cookie.value));
     try {
-        const response = await fetch(path, {
+        const baseUrl = String(serverUrl || "").trim().replace(/\/+$/, "");
+        const requestUrl = baseUrl ? `${baseUrl}${path.startsWith("/") ? path : `/${path}`}` : path;
+        const response = await fetch(requestUrl, {
             method,
             headers,
-            credentials: "same-origin",
+            // A configured server may be on another origin. Include its existing
+            // session cookies when that server explicitly permits credentialed CORS.
+            credentials: baseUrl ? "include" : "same-origin",
             ...(hasBody ? { body } : {})
         });
 

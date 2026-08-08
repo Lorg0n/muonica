@@ -14,6 +14,8 @@ const state = {
     query: "",
     menuOpen: false,
     authorizationModalOpen: false,
+    serverUrl: undefined,
+    serverMenuOpen: false,
     authorization: loadAuthorization(),
     requestBodies: new Map(),
     parameterValues: new Map(),
@@ -36,7 +38,9 @@ const state = {
             selectedPageIndex: this.selectedPageIndex,
             sidebarWidth: this.sidebarWidth,
             authorization: this.authorization,
-            authorizationModalOpen: this.authorizationModalOpen
+            authorizationModalOpen: this.authorizationModalOpen,
+            serverUrl: this.serverUrl,
+            serverMenuOpen: this.serverMenuOpen
         };
     }
 };
@@ -195,6 +199,8 @@ root.addEventListener("click", async event => {
     const button = event.target.closest("button");
     if (!button) return;
     if (button.matches("#menu-toggle")) return store.update({menuOpen: !state.menuOpen});
+    if (button.matches("#server-menu-toggle")) return store.update({serverMenuOpen: !state.serverMenuOpen});
+    if (button.matches("[data-server-url]")) return store.update({serverUrl: button.dataset.serverUrl, serverMenuOpen: false});
     if (button.matches(".endpoint-link")) return selectEndpoint(button.dataset.endpoint);
     if (button.matches(".documentation-page-link")) return store.update({selectedKey: undefined, selectedPageIndex: Number(button.dataset.documentationPage), selectedSchemaName: undefined, menuOpen: false});
     if (button.matches("[data-page-endpoint]")) return selectEndpoint(button.dataset.pageEndpoint);
@@ -233,6 +239,7 @@ root.addEventListener("click", async event => {
 
 root.addEventListener("click", event => {
     if (event.target.matches("[data-auth-backdrop]")) store.update({authorizationModalOpen: false});
+    if (!event.target.closest(".server-menu-wrap") && state.serverMenuOpen) store.update({serverMenuOpen: false});
 });
 
 root.addEventListener("submit", event => {
@@ -246,8 +253,8 @@ root.addEventListener("submit", event => {
 });
 
 window.addEventListener("keydown", event => {
-    if (event.key === "Escape" && (state.authorizationModalOpen || state.menuOpen)) {
-        return store.update(state.authorizationModalOpen ? {authorizationModalOpen: false} : {menuOpen: false});
+    if (event.key === "Escape" && (state.authorizationModalOpen || state.menuOpen || state.serverMenuOpen)) {
+        return store.update(state.authorizationModalOpen ? {authorizationModalOpen: false} : state.menuOpen ? {menuOpen: false} : {serverMenuOpen: false});
     }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -259,6 +266,7 @@ async function start() {
     root.innerHTML = '<div class="grid min-h-screen place-items-center text-ink-400">Loading documentation…</div>';
     try {
         state.project = await loadProject();
+        state.serverUrl = state.project.servers?.[0]?.url;
         if (state.project.documentationPages?.length) state.selectedPageIndex = 0;
         else state.selectedKey = allEndpoints(state.project)[0]?.key;
         render();

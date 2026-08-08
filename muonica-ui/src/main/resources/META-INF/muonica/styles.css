@@ -314,6 +314,27 @@ button:focus-visible,
 .authorize-button:hover { background: var(--muonica-surface-hover); border-color: #51515a; }
 .authorize-button-ready { color: var(--muonica-success); border-color: rgba(61, 220, 151, .35); }
 
+.header-request-actions { display: flex; align-items: center; gap: .5rem; }
+.server-menu-wrap { position: relative; }
+.server-button {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    color: var(--muonica-text);
+    background: var(--muonica-surface);
+    border: 1px solid var(--muonica-border-strong);
+    border-radius: var(--muonica-radius-md);
+    transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.server-button:hover, .server-button[aria-expanded="true"] { color: var(--muonica-white); background: var(--muonica-surface-hover); border-color: #51515a; }
+.server-menu { position: absolute; top: calc(100% + .55rem); right: 0; z-index: 40; width: min(19rem, calc(100vw - 2rem)); padding: .4rem; background: var(--muonica-surface); border: 1px solid var(--muonica-border-strong); border-radius: var(--muonica-radius-md); box-shadow: var(--muonica-shadow); }
+.server-menu-label { padding: .4rem .55rem .5rem; color: var(--muonica-text-subtle); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+.server-menu-option { display: grid; width: 100%; gap: .12rem; padding: .55rem; color: var(--muonica-text); text-align: left; border-radius: var(--muonica-radius-sm); font-size: 12px; }
+.server-menu-option:hover { background: var(--muonica-surface-hover); }
+.server-menu-option-active { color: var(--muonica-white); background: var(--muonica-surface-hover); }
+.server-menu-option small { overflow: hidden; color: var(--muonica-text-muted); font-family: 'JetBrains Mono', monospace; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+
 .auth-modal-backdrop {
     position: fixed;
     inset: 0;

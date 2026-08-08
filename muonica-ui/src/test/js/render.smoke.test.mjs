@@ -290,6 +290,20 @@ test("renders global authorization controls without exposing credentials in curl
     assert.doesNotMatch(curl, /secret-token/);
 });
 
+test("renders configured servers and uses the selected server for curl", () => {
+    const serverProject = {...project, servers: [
+        {url: "https://api.example.com/v1", description: "Production"},
+        {url: "https://staging.example.com", description: "Staging"}
+    ]};
+    const selected = { group: serverProject.groups[0], endpoint: serverProject.groups[0].endpoints[0], key: "0:0" };
+    const html = renderShell(serverProject, selected, "", false, {serverUrl: "https://staging.example.com", serverMenuOpen: true});
+
+    assert.match(html, /id="server-menu-toggle"/);
+    assert.match(html, /Request server/);
+    assert.match(html, /data-server-url="https:\/\/staging\.example\.com"/);
+    assert.match(curlFor(selected.endpoint, "", "", {}, serverProject, 0, "https://staging.example.com"), /https:\/\/staging\.example\.com\/users/);
+});
+
 test("uses a valid UUID placeholder for UUID path parameters", () => {
     const endpoint = {
         path: "/orders/{id}",
@@ -409,6 +423,25 @@ test("clears interactive request cookies after the request completes", async () 
     } finally {
         if (hadDocument) globalThis.document = previousDocument;
         else delete globalThis.document;
+        if (hadFetch) globalThis.fetch = previousFetch;
+        else delete globalThis.fetch;
+    }
+});
+
+test("includes credentials for requests to a configured remote server", async () => {
+    const hadFetch = Object.hasOwn(globalThis, "fetch");
+    const previousFetch = globalThis.fetch;
+    let request;
+    try {
+        globalThis.fetch = async (url, options) => {
+            request = {url, options};
+            return {text: async () => "", ok: true, status: 200, statusText: "OK"};
+        };
+        await sendEndpointRequest("GET", "/users/42", "", null, project.groups[0].endpoints[0], project, {}, {}, 0,
+            "https://api.example.com");
+        assert.equal(request.url, "https://api.example.com/users/42");
+        assert.equal(request.options.credentials, "include");
+    } finally {
         if (hadFetch) globalThis.fetch = previousFetch;
         else delete globalThis.fetch;
     }
