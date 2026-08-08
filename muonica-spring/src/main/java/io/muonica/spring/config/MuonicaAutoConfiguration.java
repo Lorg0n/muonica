@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.ApplicationContext;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.http.MediaType;
@@ -24,8 +25,14 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 public class MuonicaAutoConfiguration {
 
     @Bean
-    MuonicaEndpointScanner muonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext, Environment environment) {
-        return new MuonicaEndpointScanner(handlerMapping, applicationContext, environment);
+    MuonicaEndpointScanner muonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
+            Environment environment, ObjectProvider<MuonicaDocumentation> documentationProvider) {
+        var configurations = documentationProvider.orderedStream().toList();
+        if (configurations.size() != 1) {
+            throw new IllegalStateException("Muonica requires exactly one MuonicaDocumentation bean; found "
+                    + configurations.size() + ". Define one with @Bean in a @Configuration class.");
+        }
+        return new MuonicaEndpointScanner(handlerMapping, applicationContext, environment, configurations.getFirst());
     }
 
     @Bean

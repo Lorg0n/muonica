@@ -2,9 +2,6 @@ package io.muonica.spring.scan;
 
 import io.muonica.core.annotation.api.MuonicaGroup;
 import io.muonica.core.annotation.api.MuonicaHidden;
-import io.muonica.core.annotation.api.MuonicaProject;
-import io.muonica.core.annotation.documentation.MuonicaDocumentation;
-import io.muonica.core.annotation.documentation.MuonicaPage;
 import io.muonica.core.model.api.ApiEndpoint;
 import io.muonica.core.model.api.ApiGroup;
 import io.muonica.core.model.api.ApiProject;
@@ -16,6 +13,7 @@ import io.muonica.spring.documentation.DocumentationFileLoader;
 import io.muonica.spring.documentation.DocumentationParser;
 import io.muonica.spring.documentation.DocumentationResolution;
 import io.muonica.spring.documentation.DocumentationResolver;
+import io.muonica.spring.config.MuonicaDocumentation;
 import java.lang.reflect.AnnotatedElement;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,13 +23,11 @@ import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.context.ApplicationContext;
-import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.env.Environment;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.method.HandlerMethod;
@@ -46,34 +42,41 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
     private final ApplicationContext applicationContext;
     private final Environment environment;
     private final Function<AnnotatedElement, DocumentationResolution> documentationResolver;
-    private final BiFunction<MuonicaPage, AnnotatedElement, DocumentationResolution> pageResolver;
+    private final MuonicaDocumentation projectConfiguration;
+    private final Function<MuonicaDocumentation.Page, DocumentationResolution> pageResolver;
     private final DocumentationComposer documentationComposer;
     private final boolean documentationStrict;
     private volatile ApiProject cachedProject;
 
     public MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment) {
-        this(handlerMapping, applicationContext, environment, documentationResolver(applicationContext, environment));
+            Environment environment, MuonicaDocumentation projectConfiguration) {
+        this(handlerMapping, applicationContext, environment, projectConfiguration,
+                documentationResolver(applicationContext, environment));
     }
 
     private MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment, DocumentationResolver resolver) {
-        this(handlerMapping, applicationContext, environment, resolver::resolve, resolver::resolvePage, resolver.strict());
+            Environment environment, MuonicaDocumentation projectConfiguration, DocumentationResolver resolver) {
+        this(handlerMapping, applicationContext, environment, projectConfiguration, resolver::resolve, resolver::resolvePage,
+                resolver.strict());
     }
 
     MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment, Function<AnnotatedElement, DocumentationResolution> documentationResolver) {
-        this(handlerMapping, applicationContext, environment, documentationResolver,
-                (page, source) -> DocumentationResolution.empty(),
+            Environment environment, MuonicaDocumentation projectConfiguration,
+            Function<AnnotatedElement, DocumentationResolution> documentationResolver) {
+        this(handlerMapping, applicationContext, environment, projectConfiguration, documentationResolver,
+                page -> DocumentationResolution.empty(),
                 environment.getProperty("muonica.documentation.strict", Boolean.class, true));
     }
 
     MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment, Function<AnnotatedElement, DocumentationResolution> documentationResolver,
-            BiFunction<MuonicaPage, AnnotatedElement, DocumentationResolution> pageResolver, boolean documentationStrict) {
+            Environment environment, MuonicaDocumentation projectConfiguration,
+            Function<AnnotatedElement, DocumentationResolution> documentationResolver,
+            Function<MuonicaDocumentation.Page, DocumentationResolution> pageResolver,
+            boolean documentationStrict) {
         this.handlerMapping = handlerMapping;
         this.applicationContext = applicationContext;
         this.environment = environment;
+        this.projectConfiguration = projectConfiguration;
         this.documentationResolver = documentationResolver;
         this.pageResolver = pageResolver;
         this.documentationComposer = new DocumentationComposer(
@@ -118,32 +121,28 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
                 .map(entry -> group(entry.getKey(), entry.getValue(), groupDocumentation.get(entry.getKey())))
                 .sorted(Comparator.comparing(ApiGroup::name))
                 .toList();
-        DocumentationPages pages = documentationPages(projectClass, groups);
+        DocumentationPages pages = documentationPages(groups);
         List<DocumentationWarning> documentationWarnings = new ArrayList<>(projectDocumentation.warnings());
         documentationWarnings.addAll(pages.warnings());
-        ProjectDetails project = projectDetails();
         return new ApiProject(
-                project.name(),
-                project.version(),
-                project.description(),
+                projectConfiguration.title(),
+                projectConfiguration.version(),
+                projectConfiguration.description(),
                 groups,
                 projectDocumentation.blocks(),
                 documentationWarnings,
                 pages.pages(),
-                AnnotationModelResolver.securitySchemes(projectClass),
-                AnnotationModelResolver.servers(projectClass),
+                projectConfiguration.securitySchemes(),
+                projectConfiguration.servers(),
                 schemas.components());
     }
 
-    private DocumentationPages documentationPages(Class<?> projectClass, List<ApiGroup> groups) {
-        if (projectClass == null) {
-            return new DocumentationPages(List.of(), List.of());
-        }
+    private DocumentationPages documentationPages(List<ApiGroup> groups) {
         Set<String> titles = new HashSet<>();
         List<ApiDocumentationPage> pages = new ArrayList<>();
         List<DocumentationWarning> skippedWarnings = new ArrayList<>();
-        for (MuonicaPage page : projectClass.getAnnotationsByType(MuonicaPage.class)) {
-            DocumentationResolution resolution = pageResolver.apply(page, projectClass);
+        for (MuonicaDocumentation.Page page : projectConfiguration.pages()) {
+            DocumentationResolution resolution = pageResolver.apply(page);
             List<DocumentationWarning> warnings = new ArrayList<>(resolution.warnings());
             if (resolution.blocks().isEmpty() && !warnings.isEmpty()) {
                 skippedWarnings.addAll(warnings);
@@ -253,52 +252,18 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
         return new ApiGroup(name, description, sortedEndpoints, documentation.blocks(), documentation.warnings());
     }
 
-    private ProjectDetails projectDetails() {
-        MuonicaProject metadata = projectMetadata();
-        String defaultName = environment.getProperty("spring.application.name", "application");
-        String name = metadata != null && !metadata.title().isBlank() ? metadata.title() : defaultName;
-        String version = metadata != null && !metadata.version().isBlank() ? metadata.version() : "0.0.0";
-        String description = metadata != null && !metadata.description().isBlank() ? metadata.description() : null;
-        return new ProjectDetails(name, version, description);
-    }
-
     private Class<?> projectClass() {
-        String[] projectBeans = applicationContext.getBeanNamesForAnnotation(MuonicaProject.class);
-        if (projectBeans.length > 0) {
-            return userClass(projectBeans[0]);
-        }
-        String[] documentationBeans = applicationContext.getBeanNamesForAnnotation(MuonicaDocumentation.class);
-        for (String bean : documentationBeans) {
-            Class<?> type = userClass(bean);
-            if (type != null && AnnotatedElementUtils.hasAnnotation(type, SpringBootConfiguration.class)) {
-                return type;
-            }
-        }
-        String[] pageBeans = applicationContext.getBeanNamesForAnnotation(MuonicaPage.class);
-        if (pageBeans != null) {
-            for (String bean : pageBeans) {
-                Class<?> type = userClass(bean);
-                if (type != null && AnnotatedElementUtils.hasAnnotation(type, SpringBootConfiguration.class)) {
-                    return type;
-                }
-            }
-        }
-        return null;
+        return applicationContext.getBeansWithAnnotation(SpringBootConfiguration.class).keySet().stream()
+                .map(this::userClass)
+                .filter(type -> type != null)
+                .sorted(Comparator.comparing(Class::getName))
+                .findFirst()
+                .orElse(null);
     }
 
     private Class<?> userClass(String beanName) {
         Class<?> type = applicationContext.getType(beanName);
         return type == null ? null : ClassUtils.getUserClass(type);
-    }
-
-    private MuonicaProject projectMetadata() {
-        String[] beans = applicationContext.getBeanNamesForAnnotation(MuonicaProject.class);
-        return beans.length == 0
-                ? null
-                : applicationContext.findAnnotationOnBean(beans[0], MuonicaProject.class);
-    }
-
-    private record ProjectDetails(String name, String version, String description) {
     }
 
     private record DocumentationPages(List<ApiDocumentationPage> pages, List<DocumentationWarning> warnings) {

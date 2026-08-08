@@ -103,19 +103,17 @@ dependencies {
 }
 ```
 
-Muonica is auto-configured for servlet-based Spring Boot applications. Add project-level metadata and a Markdown resource to the application class:
+Muonica is auto-configured for servlet-based Spring Boot applications. Add project-level metadata in a configuration class:
 
 ```java
-@SpringBootApplication
-@MuonicaProject(
-        title = "Example API",
-        version = "1.0.0",
-        description = "An API documented with Muonica."
-)
-@MuonicaDocumentation(file = "classpath:/muonica/index.md")
-public class ExampleApplication {
-    public static void main(String[] args) {
-        SpringApplication.run(ExampleApplication.class, args);
+@Configuration
+class ApiDocumentationConfig {
+    @Bean
+    MuonicaDocumentation muonicaDocumentation() {
+        return MuonicaDocumentation.builder()
+                .project("Example API", "1.0.0", "An API documented with Muonica.")
+                .pageFromFile("Overview", "classpath:/muonica/index.md")
+                .build();
     }
 }
 ```
@@ -139,7 +137,7 @@ class UserController {
 
 Use `@MuonicaHidden` to omit a controller or handler from generated documentation without changing Spring MVC routing. Use repeatable `@MuonicaBadge("ADMIN")` for endpoint labels. The UI gives `ADMIN`, `BETA`, `DEPRECATED`, and `INTERNAL` their own Muonica-style color treatments; custom labels remain supported with a neutral treatment. `@MuonicaDescription`, `@MuonicaExample`, and `@MuonicaDefault` apply to DTO types, fields, record components, and parameters.
 
-Security requirements are OR-of-AND groups: one `@MuonicaSecurityRequirement({"bearerAuth", "apiKey"})` requires both schemes, while repeated annotations express alternatives. Project classes can declare repeatable `@MuonicaServer` entries, and `@MuonicaResponse` supports typed `@MuonicaResponseHeader` declarations. Badges are also available in OpenAPI as `x-muonica-badges`.
+Security requirements are OR-of-AND groups: one `@MuonicaSecurityRequirement({"bearerAuth", "apiKey"})` requires both schemes, while repeated annotations express alternatives. Declare project servers and security schemes through the `MuonicaDocumentation` bean. `@MuonicaResponse` supports typed `@MuonicaResponseHeader` declarations. Badges are also available in OpenAPI as `x-muonica-badges`.
 
 ## Write Markdown Documentation
 

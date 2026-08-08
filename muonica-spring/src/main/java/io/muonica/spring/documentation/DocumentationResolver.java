@@ -1,7 +1,6 @@
 package io.muonica.spring.documentation;
 
 import io.muonica.core.annotation.documentation.MuonicaDocumentation;
-import io.muonica.core.annotation.documentation.MuonicaPage;
 import io.muonica.core.model.documentation.DocumentationBlock;
 import io.muonica.core.model.documentation.DocumentationWarning;
 import java.lang.reflect.AnnotatedElement;
@@ -55,18 +54,18 @@ public final class DocumentationResolver {
     }
 
     /** Resolves one standalone project page from inline Markdown or a classpath resource. */
-    public DocumentationResolution resolvePage(MuonicaPage page, AnnotatedElement source) {
-        String sourceName = sourceName(source) + " page '" + page.title() + "'";
+    public DocumentationResolution resolvePage(io.muonica.spring.config.MuonicaDocumentation.Page page) {
+        String sourceName = "MuonicaDocumentation page '" + page.title() + "'";
         try {
             if (page.title().isBlank()) {
                 throw new DocumentationException("INVALID_PAGE_TITLE", sourceName, null,
-                        "MuonicaPage.title must not be blank");
+                        "MuonicaDocumentation page title must not be blank");
             }
             boolean hasContent = !page.content().isBlank();
             boolean hasFile = !page.file().isBlank();
             if (hasContent == hasFile) {
                 throw new DocumentationException("INVALID_PAGE_SOURCE", sourceName, null,
-                        "Exactly one of MuonicaPage.content or file must be specified");
+                        "Exactly one of MuonicaDocumentation page content or file must be specified");
             }
             List<DocumentationBlock> blocks = hasFile
                     ? parsedFiles.computeIfAbsent(page.file(), location -> parser.parse(fileLoader.load(location), location))
