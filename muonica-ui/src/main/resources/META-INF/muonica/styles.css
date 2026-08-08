@@ -108,15 +108,14 @@ button:focus-visible,
 
 .sidebar-endpoint-details {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: .45rem;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
 }
 .sidebar-endpoint-meta { grid-column: 1; min-width: 0; }
-.sidebar-endpoint-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-endpoint-meta > .sidebar-endpoint-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-endpoint-summary,
+.sidebar-endpoint-meta > .sidebar-endpoint-title { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-endpoint-details > .sidebar-endpoint-path { grid-column: 1 / -1; }
-.sidebar-endpoint-details > .docs-badges-compact { grid-column: 2; grid-row: 1; }
-.sidebar-endpoint-details.sidebar-badges-stacked > .docs-badges-compact { grid-column: 1 / -1; grid-row: 3; margin-top: .35rem; }
+.sidebar-endpoint-details > .docs-badges-compact { grid-column: 1 / -1; grid-row: 3; margin-top: .35rem; }
 
 .endpoint-link[aria-current="page"] .sidebar-endpoint-path { color: var(--muonica-text); }
 

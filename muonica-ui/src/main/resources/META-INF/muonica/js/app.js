@@ -54,18 +54,6 @@ function updateSidebarWidth(width) {
     const sidebarShell = root.querySelector("[data-sidebar-shell]");
     sidebarShell?.style.setProperty("--muonica-sidebar-width", `${sidebarWidth}px`);
     root.querySelector("[data-sidebar-resizer]")?.setAttribute("aria-valuenow", String(sidebarWidth));
-    layoutSidebarBadges();
-}
-
-function layoutSidebarBadges() {
-    root.querySelectorAll("[data-sidebar-endpoint-details]").forEach(details => {
-        const label = details.querySelector("[data-sidebar-endpoint-label]");
-        const badges = details.querySelector(".docs-badges-compact");
-        if (!label || !badges) return;
-        details.classList.remove("sidebar-badges-stacked");
-        const gap = Number.parseFloat(getComputedStyle(details).columnGap) || 0;
-        details.classList.toggle("sidebar-badges-stacked", label.scrollWidth + badges.scrollWidth + gap > details.clientWidth);
-    });
 }
 
 function startSidebarResize(event) {
@@ -117,7 +105,6 @@ root.addEventListener("keydown", handleSidebarResizeKeydown);
 window.addEventListener("pointermove", moveSidebarResize);
 window.addEventListener("pointerup", finishSidebarResize);
 window.addEventListener("pointercancel", finishSidebarResize);
-window.addEventListener("resize", layoutSidebarBadges);
 
 function render() {
     const scrollPositions = new Map([...root.querySelectorAll("[data-preserve-scroll]")]
@@ -126,7 +113,6 @@ function render() {
     root.querySelectorAll("[data-preserve-scroll]").forEach(element => {
         element.scrollTop = scrollPositions.get(element.dataset.preserveScroll) || 0;
     });
-    layoutSidebarBadges();
 }
 
 function selectEndpoint(key, focusRequest = false) {
