@@ -175,9 +175,10 @@ export async function sendEndpointRequest(method, path, body, contentType, endpo
         const response = await fetch(requestUrl, {
             method,
             headers,
-            // A configured server may be on another origin. Include its existing
-            // session cookies when that server explicitly permits credentialed CORS.
-            credentials: baseUrl ? "include" : "same-origin",
+            // Bearer and API-key credentials are sent explicitly in request headers.
+            // Do not attach cross-origin cookies: doing so unnecessarily requires
+            // credentialed CORS and breaks otherwise valid remote API requests.
+            credentials: "same-origin",
             ...(hasBody ? { body } : {})
         });
 

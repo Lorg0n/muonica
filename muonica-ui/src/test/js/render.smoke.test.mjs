@@ -437,7 +437,7 @@ test("clears interactive request cookies after the request completes", async () 
     }
 });
 
-test("includes credentials for requests to a configured remote server", async () => {
+test("does not include cookies for requests to a configured remote server", async () => {
     const hadFetch = Object.hasOwn(globalThis, "fetch");
     const previousFetch = globalThis.fetch;
     let request;
@@ -449,7 +449,7 @@ test("includes credentials for requests to a configured remote server", async ()
         await sendEndpointRequest("GET", "/users/42", "", null, project.groups[0].endpoints[0], project, {}, {}, 0,
             "https://api.example.com");
         assert.equal(request.url, "https://api.example.com/users/42");
-        assert.equal(request.options.credentials, "include");
+        assert.equal(request.options.credentials, "same-origin");
     } finally {
         if (hadFetch) globalThis.fetch = previousFetch;
         else delete globalThis.fetch;
