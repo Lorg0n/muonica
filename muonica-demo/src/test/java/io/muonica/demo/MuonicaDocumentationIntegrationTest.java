@@ -53,7 +53,7 @@ class MuonicaDocumentationIntegrationTest {
         assertTrue(project.groups().stream().flatMap(group -> group.endpoints().stream()).count() >= 16);
         assertNotNull(project.schemas().get("UserResponse"));
         assertTrue(project.schemas().get("UserResponse").properties().containsKey("role"));
-        assertEquals("markdown", project.documentationBlocks().get(0).type());
+        assertTrue(project.documentationBlocks().isEmpty());
         assertEquals(1, project.documentationPages().size());
         assertEquals("Getting started", project.documentationPages().get(0).title());
         assertTrue(project.documentationPages().get(0).blocks().stream().anyMatch(block -> block.type().equals("endpoint")
@@ -62,7 +62,7 @@ class MuonicaDocumentationIntegrationTest {
         ApiEndpoint getUser = project.groups().stream().flatMap(group -> group.endpoints().stream())
                 .filter(endpoint -> endpoint.method().equals("GET") && endpoint.path().equals("/users/{id}"))
                 .findFirst().orElseThrow();
-        assertEquals(List.of("markdown", "markdown", "notice", "slot", "markdown", "notice", "slot", "markdown", "slot", "slot"),
+        assertEquals(List.of("markdown", "notice", "slot", "markdown", "notice", "slot", "markdown", "slot", "slot"),
                 getUser.documentationBlocks().stream().map(DocumentationBlock::type).toList());
         assertEquals(List.of("security", "request", "responses", "parameters"),
                 getUser.documentationBlocks().stream().filter(block -> block.type().equals("slot"))
