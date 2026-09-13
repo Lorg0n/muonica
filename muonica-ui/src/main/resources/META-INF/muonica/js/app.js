@@ -61,7 +61,7 @@ function setupTableOfContents() {
     const tableOfContents = root.querySelector("[data-table-of-contents]");
     if (!tableOfContents) return;
 
-    const headings = [...root.querySelectorAll(".docs-article h2, .docs-article h3")];
+    const headings = [...root.querySelectorAll(".docs-article h1, .docs-article h2, .docs-article h3")];
     const aside = tableOfContents.closest("[data-table-of-contents-aside]");
     if (!headings.length) {
         tableOfContents.hidden = true;
