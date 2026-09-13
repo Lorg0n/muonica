@@ -47,7 +47,6 @@ const state = {
 
 const store = createStore(state, render);
 let sidebarResize;
-let tableOfContentsScrollListener;
 
 function headingSlug(value) {
     const slug = value.toLowerCase()
@@ -59,9 +58,6 @@ function headingSlug(value) {
 }
 
 function setupTableOfContents() {
-    if (tableOfContentsScrollListener) window.removeEventListener("scroll", tableOfContentsScrollListener);
-    tableOfContentsScrollListener = undefined;
-
     const tableOfContents = root.querySelector("[data-table-of-contents]");
     if (!tableOfContents) return;
 
@@ -78,7 +74,8 @@ function setupTableOfContents() {
     tableOfContents.replaceChildren();
 
     const headingIds = new Set();
-    const links = new Map();
+    let selectedHeading;
+    let clearSelectedHeading;
     const label = document.createElement("p");
     label.className = "eyebrow table-of-contents-label";
     label.textContent = "On this page";
@@ -102,40 +99,17 @@ function setupTableOfContents() {
         link.className = `table-of-contents-link${heading.tagName === "H3" ? " table-of-contents-link-nested" : ""}`;
         link.href = `#${id}`;
         link.textContent = heading.textContent || "Section";
+        link.addEventListener("click", () => {
+            clearTimeout(clearSelectedHeading);
+            selectedHeading?.classList.remove("table-of-contents-target-selected");
+            heading.classList.add("table-of-contents-target-selected");
+            selectedHeading = heading;
+            clearSelectedHeading = setTimeout(() => heading.classList.remove("table-of-contents-target-selected"), 900);
+        });
         item.append(link);
         list.append(item);
-        links.set(heading, link);
     });
     tableOfContents.append(list);
-
-    const setActiveHeading = heading => {
-        links.forEach((link, candidate) => {
-            const active = candidate === heading;
-            link.classList.toggle("table-of-contents-link-active", active);
-            if (active) link.setAttribute("aria-current", "location");
-            else link.removeAttribute("aria-current");
-        });
-    };
-
-    const updateActiveHeading = () => {
-        const activationLine = 112;
-        const reachedHeadings = headings.filter(heading => heading.getBoundingClientRect().top <= activationLine);
-        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1;
-        const lastHeading = headings[headings.length - 1];
-        const lastReachedHeading = reachedHeadings[reachedHeadings.length - 1];
-        setActiveHeading(atBottom ? lastHeading : lastReachedHeading || headings[0]);
-    };
-
-    let animationFrame;
-    tableOfContentsScrollListener = () => {
-        if (animationFrame !== undefined) return;
-        animationFrame = window.requestAnimationFrame(() => {
-            animationFrame = undefined;
-            updateActiveHeading();
-        });
-    };
-    window.addEventListener("scroll", tableOfContentsScrollListener, {passive: true});
-    updateActiveHeading();
 }
 
 function setOverlayOpen(name, open) {
