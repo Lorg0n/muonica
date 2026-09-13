@@ -194,12 +194,17 @@ function setupTableOfContents() {
         link.className = `table-of-contents-link table-of-contents-link-level-${level}`;
         link.href = `${window.location.pathname}${window.location.search}#${encodeURIComponent(id)}`;
         link.textContent = heading.textContent || "Section";
-        link.addEventListener("click", () => {
+        link.addEventListener("click", event => {
+            event.preventDefault();
+            window.history.pushState({}, "", link.href);
+            heading.scrollIntoView({block: "start"});
             clearTimeout(clearSelectedHeading);
             selectedHeading?.classList.remove("table-of-contents-target-selected");
-            heading.classList.add("table-of-contents-target-selected");
             selectedHeading = heading;
-            clearSelectedHeading = setTimeout(() => heading.classList.remove("table-of-contents-target-selected"), 900);
+            requestAnimationFrame(() => {
+                heading.classList.add("table-of-contents-target-selected");
+                clearSelectedHeading = setTimeout(() => heading.classList.remove("table-of-contents-target-selected"), 900);
+            });
         });
         if (level === 3) {
             const icon = document.createElement("span");
