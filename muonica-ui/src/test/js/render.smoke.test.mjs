@@ -162,6 +162,7 @@ test("renders an endpoint as an article flow", () => {
     assert.doesNotMatch(html, /data-parameter-key="QUERY::includeInactive"/);
     assert.doesNotMatch(html, /<h2 class="section-title">Parameters<\/h2>/);
     assert.match(html, /data-copy="\/users\/\{id\}"/);
+    assert.match(html, /data-table-of-contents aria-label="On this page" hidden/);
     assert.match(html, /data-preserve-scroll="sidebar-navigation"/);
     assert.match(html, /data-sidebar-shell[^>]*style="--muonica-sidebar-width: 320px"/);
     assert.match(html, /data-sidebar-resizer[^>]*aria-valuemin="240"[^>]*aria-valuemax="480"/);
@@ -206,6 +207,8 @@ test("renders authored pages and endpoint reference actions", () => {
     assert.match(html, /class="documentation-page-link[^>]*data-documentation-page="0"[^>]*aria-current="page"/);
     assert.match(html, /class="endpoint-link w-full text-left items-start -mx-3 px-3 py-2/);
     assert.match(html, /<h1 class="endpoint-title[^>]*>Getting started<\/h1>/);
+    assert.match(html, /data-table-of-contents-aside="article" aria-label="Page contents">/);
+    assert.match(html, /data-table-of-contents aria-label="On this page" hidden/);
     assert.match(html, /data-endpoint-reference="0:0"/);
     assert.match(html, /data-page-try="0:0"/);
     assert.match(html, />Try<\/button>/);

@@ -5,6 +5,10 @@ import {SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, clampSidebarWidth} from "./state/s
 
 export {escapeHtml};
 
+function tableOfContents() {
+    return `<nav class="table-of-contents aside-card" data-table-of-contents aria-label="On this page" hidden></nav>`;
+}
+
 function metadataValue(schema, value) {
     if (typeof value === "string" && (schema.type === "array" || schema.type === "object")) {
         try { return JSON.parse(value); } catch (_) { /* Preserve invalid examples as text. */ }
@@ -696,7 +700,7 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
         </div>
 
         <main class="docs-main flex-1 min-w-0 px-6 lg:px-12 py-10 lg:py-14">
-            ${selectedPage ? `<div class="mx-auto max-w-[1180px]"><div class="endpoint-hero"><p class="eyebrow mb-3">Documentation</p><h1 class="endpoint-title text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">${escapeHtml(selectedPage.title)}</h1></div><article class="docs-article max-w-[850px]">${documentationPageBlocks(selectedPage.blocks, project)}</article></div>` : endpoint ? `<div class="mx-auto max-w-[1180px]">
+            ${selectedPage ? `<div class="mx-auto max-w-[1180px]"><div class="endpoint-hero"><p class="eyebrow mb-3">Documentation</p><h1 class="endpoint-title text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">${escapeHtml(selectedPage.title)}</h1></div><div class="docs-layout grid grid-cols-1 xl:grid-cols-[minmax(0,850px)_240px] gap-10 lg:gap-14"><article class="docs-article">${documentationPageBlocks(selectedPage.blocks, project)}</article><aside class="docs-aside hidden xl:block" data-table-of-contents-aside="article" aria-label="Page contents">${tableOfContents()}</aside></div></div>` : endpoint ? `<div class="mx-auto max-w-[1180px]">
                 <div class="endpoint-hero">
                     <p class="eyebrow mb-3">${escapeHtml(selected.group.name || "API documentation")}</p>
                     <h1 class="endpoint-title text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">${escapeHtml(title)}</h1>
@@ -722,6 +726,7 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
                                 <div><dt class="section-meta">Reference</dt><dd class="mt-1 text-xs leading-5"><a class="text-brand hover:text-white hover:underline" href="./openapi.json">OpenAPI schema →</a></dd></div>
                             </dl>
                         </div>
+                        ${tableOfContents()}
                     </aside>
                 </div>
             </div>` : selectedSchema ? schemaPage(selectedSchemaName, selectedSchema, project.schemas) : renderEmpty(project)}

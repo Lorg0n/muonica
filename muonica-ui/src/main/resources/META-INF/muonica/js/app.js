@@ -47,6 +47,86 @@ const state = {
 
 const store = createStore(state, render);
 let sidebarResize;
+let tableOfContentsObserver;
+
+function headingSlug(value) {
+    const slug = value.toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\p{Letter}\p{Number}]+/gu, "-")
+        .replace(/^-+|-+$/g, "");
+    return slug || "section";
+}
+
+function setupTableOfContents() {
+    tableOfContentsObserver?.disconnect();
+    tableOfContentsObserver = undefined;
+
+    const tableOfContents = root.querySelector("[data-table-of-contents]");
+    if (!tableOfContents) return;
+
+    const headings = [...root.querySelectorAll(".docs-article h2, .docs-article h3")];
+    const aside = tableOfContents.closest("[data-table-of-contents-aside]");
+    if (!headings.length) {
+        tableOfContents.hidden = true;
+        aside?.classList.add("docs-aside-empty");
+        return;
+    }
+
+    aside?.classList.remove("docs-aside-empty");
+    tableOfContents.hidden = false;
+    tableOfContents.replaceChildren();
+
+    const headingIds = new Set();
+    const links = new Map();
+    const label = document.createElement("p");
+    label.className = "eyebrow table-of-contents-label";
+    label.textContent = "On this page";
+    tableOfContents.append(label);
+
+    const list = document.createElement("ol");
+    list.className = "table-of-contents-list";
+    headings.forEach(heading => {
+        const baseId = headingSlug(heading.textContent || "");
+        let id = baseId;
+        let suffix = 2;
+        while (headingIds.has(id) || (document.getElementById(id) && document.getElementById(id) !== heading)) {
+            id = `${baseId}-${suffix++}`;
+        }
+        headingIds.add(id);
+        heading.id = id;
+        heading.classList.add("table-of-contents-target");
+
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.className = `table-of-contents-link${heading.tagName === "H3" ? " table-of-contents-link-nested" : ""}`;
+        link.href = `#${id}`;
+        link.textContent = heading.textContent || "Section";
+        item.append(link);
+        list.append(item);
+        links.set(heading, link);
+    });
+    tableOfContents.append(list);
+
+    const setActiveHeading = heading => {
+        links.forEach((link, candidate) => {
+            const active = candidate === heading;
+            link.classList.toggle("table-of-contents-link-active", active);
+            if (active) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+        });
+    };
+
+    setActiveHeading(headings[0]);
+    if (typeof IntersectionObserver !== "function") return;
+    tableOfContentsObserver = new IntersectionObserver(entries => {
+        const visibleHeadings = entries.filter(entry => entry.isIntersecting)
+            .map(entry => entry.target)
+            .sort((left, right) => headings.indexOf(left) - headings.indexOf(right));
+        if (visibleHeadings.length) setActiveHeading(visibleHeadings[0]);
+    }, {rootMargin: "-112px 0px -60%", threshold: 0});
+    headings.forEach(heading => tableOfContentsObserver.observe(heading));
+}
 
 function setOverlayOpen(name, open) {
     state[name] = open;
@@ -136,6 +216,7 @@ function render() {
     root.querySelectorAll("[data-preserve-scroll]").forEach(element => {
         element.scrollTop = scrollPositions.get(element.dataset.preserveScroll) || 0;
     });
+    setupTableOfContents();
 }
 
 function selectEndpoint(key, focusRequest = false) {
