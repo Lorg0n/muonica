@@ -47,7 +47,7 @@ const state = {
 
 const store = createStore(state, render);
 let sidebarResize;
-let tableOfContentsObserver;
+let tableOfContentsScrollListener;
 
 function headingSlug(value) {
     const slug = value.toLowerCase()
@@ -59,8 +59,8 @@ function headingSlug(value) {
 }
 
 function setupTableOfContents() {
-    tableOfContentsObserver?.disconnect();
-    tableOfContentsObserver = undefined;
+    if (tableOfContentsScrollListener) window.removeEventListener("scroll", tableOfContentsScrollListener);
+    tableOfContentsScrollListener = undefined;
 
     const tableOfContents = root.querySelector("[data-table-of-contents]");
     if (!tableOfContents) return;
@@ -117,15 +117,25 @@ function setupTableOfContents() {
         });
     };
 
-    setActiveHeading(headings[0]);
-    if (typeof IntersectionObserver !== "function") return;
-    tableOfContentsObserver = new IntersectionObserver(entries => {
-        const visibleHeadings = entries.filter(entry => entry.isIntersecting)
-            .map(entry => entry.target)
-            .sort((left, right) => headings.indexOf(left) - headings.indexOf(right));
-        if (visibleHeadings.length) setActiveHeading(visibleHeadings[0]);
-    }, {rootMargin: "-112px 0px -60%", threshold: 0});
-    headings.forEach(heading => tableOfContentsObserver.observe(heading));
+    const updateActiveHeading = () => {
+        const activationLine = 112;
+        const reachedHeadings = headings.filter(heading => heading.getBoundingClientRect().top <= activationLine);
+        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1;
+        const lastHeading = headings[headings.length - 1];
+        const lastReachedHeading = reachedHeadings[reachedHeadings.length - 1];
+        setActiveHeading(atBottom ? lastHeading : lastReachedHeading || headings[0]);
+    };
+
+    let animationFrame;
+    tableOfContentsScrollListener = () => {
+        if (animationFrame !== undefined) return;
+        animationFrame = window.requestAnimationFrame(() => {
+            animationFrame = undefined;
+            updateActiveHeading();
+        });
+    };
+    window.addEventListener("scroll", tableOfContentsScrollListener, {passive: true});
+    updateActiveHeading();
 }
 
 function setOverlayOpen(name, open) {
