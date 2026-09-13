@@ -151,8 +151,8 @@ button:focus-visible,
 .table-of-contents-link:hover { color: var(--muonica-white); }
 .table-of-contents-link:focus-visible { outline: 2px solid rgba(255, 75, 62, .8); outline-offset: 3px; border-radius: 2px; }
 .table-of-contents-item-level-1 { margin-bottom: .3rem; }
-.table-of-contents-link-level-1 { color: var(--muonica-white); font-weight: 650; }
 .table-of-contents-item-level-2 { margin-top: .2rem; }
+.table-of-contents-link-level-1,
 .table-of-contents-link-level-2 { color: var(--muonica-text); }
 .table-of-contents-item-level-3 {
     display: grid;
