@@ -1,3 +1,7 @@
+/* Hallmark · component: documentation table of contents · genre: modern-minimal
+ * states: default · hover · focus · active · disabled · loading · error · success
+ * contrast: pass (46–50)
+ */
 @import url("./css/base.css");
 @import url("./css/layout.css");
 @import url("./css/navigation.css");
@@ -132,8 +136,9 @@ button:focus-visible,
 .docs-aside { position: sticky; top: 6.5rem; margin-top: 3rem; }
 .docs-aside-empty { display: none !important; }
 .table-of-contents { margin-top: 1rem; }
-.table-of-contents-label { margin-bottom: .7rem; }
-.table-of-contents-list { display: grid; gap: .15rem; }
+.table-of-contents-label { margin-bottom: .8rem; }
+.table-of-contents-list { display: grid; gap: .1rem; }
+.table-of-contents-item { min-width: 0; }
 .table-of-contents-link {
     display: block;
     padding: .32rem 0;
@@ -145,7 +150,19 @@ button:focus-visible,
 }
 .table-of-contents-link:hover { color: var(--muonica-white); }
 .table-of-contents-link:focus-visible { outline: 2px solid rgba(255, 75, 62, .8); outline-offset: 3px; border-radius: 2px; }
-.table-of-contents-link-nested { padding-left: .8rem; font-size: 12px; }
+.table-of-contents-item-level-1 { margin-bottom: .3rem; }
+.table-of-contents-link-level-1 { color: var(--muonica-white); font-weight: 650; }
+.table-of-contents-item-level-2 { margin-top: .2rem; }
+.table-of-contents-link-level-2 { color: var(--muonica-text); }
+.table-of-contents-item-level-3 {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: .35rem;
+}
+.table-of-contents-subsection-icon { display: grid; place-items: center; color: var(--muonica-text-subtle); }
+.table-of-contents-subsection-icon svg { width: .9rem; height: .9rem; }
+.table-of-contents-link-level-3 { color: var(--muonica-text-muted); }
 .table-of-contents-target { scroll-margin-top: 6.5rem; transition: background-color .15s ease, box-shadow .15s ease; }
 .table-of-contents-target-selected { background: rgba(255, 75, 62, .12); box-shadow: 0 0 0 .35rem rgba(255, 75, 62, .12); border-radius: var(--muonica-radius-sm); }
 

@@ -95,8 +95,10 @@ function setupTableOfContents() {
         heading.classList.add("table-of-contents-target");
 
         const item = document.createElement("li");
+        const level = Number(heading.tagName.slice(1));
+        item.className = `table-of-contents-item table-of-contents-item-level-${level}`;
         const link = document.createElement("a");
-        link.className = `table-of-contents-link${heading.tagName === "H3" ? " table-of-contents-link-nested" : ""}`;
+        link.className = `table-of-contents-link table-of-contents-link-level-${level}`;
         link.href = `#${id}`;
         link.textContent = heading.textContent || "Section";
         link.addEventListener("click", () => {
@@ -106,6 +108,13 @@ function setupTableOfContents() {
             selectedHeading = heading;
             clearSelectedHeading = setTimeout(() => heading.classList.remove("table-of-contents-target-selected"), 900);
         });
+        if (level === 3) {
+            const icon = document.createElement("span");
+            icon.className = "table-of-contents-subsection-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="m19.78 12.38l-4-5a1 1 0 0 0-1.56 1.24l2.7 3.38H8a1 1 0 0 1-1-1V6a1 1 0 0 0-2 0v5a3 3 0 0 0 3 3h8.92l-2.7 3.38a1 1 0 0 0 .16 1.4A1 1 0 0 0 15 19a1 1 0 0 0 .78-.38l4-5a1 1 0 0 0 0-1.24"/></svg>';
+            item.append(icon);
+        }
         item.append(link);
         list.append(item);
     });
