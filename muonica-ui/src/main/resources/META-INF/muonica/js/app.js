@@ -203,7 +203,7 @@ function setupTableOfContents() {
             selectedHeading = heading;
             requestAnimationFrame(() => {
                 heading.classList.add("table-of-contents-target-selected");
-                clearSelectedHeading = setTimeout(() => heading.classList.remove("table-of-contents-target-selected"), 900);
+                clearSelectedHeading = setTimeout(() => heading.classList.remove("table-of-contents-target-selected"), 1500);
             });
         });
         if (level === 3) {
