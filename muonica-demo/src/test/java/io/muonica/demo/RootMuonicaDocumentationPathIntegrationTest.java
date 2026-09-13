@@ -29,6 +29,12 @@ class RootMuonicaDocumentationPathIntegrationTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("./js/app.js")));
+        mockMvc.perform(get("/getting-started")).andExpect(status().isOk());
+        mockMvc.perform(get("/operations/get-orders")).andExpect(status().isOk());
+        mockMvc.perform(get("/schemas/user-response")).andExpect(status().isOk());
+        mockMvc.perform(get("/руководство")).andExpect(status().isOk());
+        mockMvc.perform(get("/operations/получить-отчёт")).andExpect(status().isOk());
+        mockMvc.perform(get("/schemas/ответ-пользователя")).andExpect(status().isOk());
         mockMvc.perform(get("/js/app.js")).andExpect(status().isOk());
         mockMvc.perform(get("/api")).andExpect(status().isOk());
         mockMvc.perform(get("/openapi.json")).andExpect(status().isOk());

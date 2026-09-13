@@ -112,6 +112,14 @@ class MuonicaDocumentationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("tailwindcss.com")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("./js/app.js")));
+        mockMvc.perform(get("/docs/getting-started"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("documentationBase")));
+        mockMvc.perform(get("/docs/operations/get-orders")).andExpect(status().isOk());
+        mockMvc.perform(get("/docs/schemas/user-response")).andExpect(status().isOk());
+        mockMvc.perform(get("/docs/руководство")).andExpect(status().isOk());
+        mockMvc.perform(get("/docs/operations/получить-отчёт")).andExpect(status().isOk());
+        mockMvc.perform(get("/docs/schemas/ответ-пользователя")).andExpect(status().isOk());
         mockMvc.perform(get("/docs/js/api.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("const API_URL = \"./api\"")));

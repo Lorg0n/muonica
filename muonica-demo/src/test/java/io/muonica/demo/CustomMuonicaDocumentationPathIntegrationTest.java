@@ -33,6 +33,12 @@ class CustomMuonicaDocumentationPathIntegrationTest {
         mockMvc.perform(get("/reference/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("./js/app.js")));
+        mockMvc.perform(get("/reference/getting-started")).andExpect(status().isOk());
+        mockMvc.perform(get("/reference/operations/get-orders")).andExpect(status().isOk());
+        mockMvc.perform(get("/reference/schemas/user-response")).andExpect(status().isOk());
+        mockMvc.perform(get("/reference/руководство")).andExpect(status().isOk());
+        mockMvc.perform(get("/reference/operations/получить-отчёт")).andExpect(status().isOk());
+        mockMvc.perform(get("/reference/schemas/ответ-пользователя")).andExpect(status().isOk());
         mockMvc.perform(get("/reference/js/app.js")).andExpect(status().isOk());
         mockMvc.perform(get("/reference/api")).andExpect(status().isOk());
         mockMvc.perform(get("/reference/openapi.json")).andExpect(status().isOk());

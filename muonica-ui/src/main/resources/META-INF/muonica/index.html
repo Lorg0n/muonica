@@ -3,6 +3,16 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+        const nestedDocumentationRoute = location.pathname.match(/^(.*)\/(?:operations|schemas)\/[^/]+$/);
+        const documentationBase = document.createElement("base");
+        documentationBase.href = nestedDocumentationRoute
+            ? nestedDocumentationRoute[1] ? `${nestedDocumentationRoute[1]}/` : "/"
+            : location.pathname.endsWith("/")
+            ? location.pathname
+            : location.pathname.slice(0, location.pathname.lastIndexOf("/") + 1);
+        document.head.append(documentationBase);
+    </script>
     <title>muonica — API documentation</title>
     <link rel="icon" type="image/svg+xml" href="./muonica-favicon.svg">
     <meta name="theme-color" content="#0a0a0b">

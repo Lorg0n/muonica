@@ -58,9 +58,15 @@ public class MuonicaAutoConfiguration {
         return () -> {
             if (webProperties.isRootPath()) {
                 register(handlerMapping, controller, "/", "index", MediaType.TEXT_HTML_VALUE);
+                register(handlerMapping, controller, "/operations/{operation:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*}", "index", MediaType.TEXT_HTML_VALUE);
+                register(handlerMapping, controller, "/schemas/{schema:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*}", "index", MediaType.TEXT_HTML_VALUE);
+                register(handlerMapping, controller, "/{page:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*}", "index", MediaType.TEXT_HTML_VALUE);
             } else {
                 register(handlerMapping, controller, webProperties.path(), "home", MediaType.TEXT_HTML_VALUE);
                 register(handlerMapping, controller, webProperties.path() + "/", "index", MediaType.TEXT_HTML_VALUE);
+                register(handlerMapping, controller, webProperties.path() + "/operations/{operation:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*}", "index", MediaType.TEXT_HTML_VALUE);
+                register(handlerMapping, controller, webProperties.path() + "/schemas/{schema:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*}", "index", MediaType.TEXT_HTML_VALUE);
+                register(handlerMapping, controller, webProperties.path() + "/{page:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*}", "index", MediaType.TEXT_HTML_VALUE);
             }
             register(handlerMapping, controller, webProperties.childPath("/api"), "api", null);
             register(handlerMapping, controller, webProperties.childPath("/openapi.json"), "openapi", null);

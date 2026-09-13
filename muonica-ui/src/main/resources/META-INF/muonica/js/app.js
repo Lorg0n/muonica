@@ -57,6 +57,99 @@ function headingSlug(value) {
     return slug || "section";
 }
 
+function slugFor(item, items, label) {
+    const value = label(item);
+    const slug = headingSlug(value);
+    const collisions = items.filter(candidate => headingSlug(label(candidate)) === slug);
+    if (collisions.length === 1) return slug;
+
+    const ranked = collisions.map((candidate, index) => ({candidate, index, value: label(candidate)}))
+        .sort((left, right) => left.value < right.value ? -1 : left.value > right.value ? 1 : left.index - right.index);
+    return `${slug}-${ranked.findIndex(candidate => candidate.candidate === item) + 1}`;
+}
+
+function documentationPageSlug(page, pages = state.project?.documentationPages || []) {
+    return slugFor(page, pages, candidate => candidate?.title || "documentation");
+}
+
+function documentationBasePath() {
+    return new URL(".", document.baseURI).pathname;
+}
+
+function documentationPathSegments() {
+    const basePath = documentationBasePath();
+    if (!window.location.pathname.startsWith(basePath)) return [];
+    return window.location.pathname.slice(basePath.length).split("/").filter(Boolean).map(decodeURIComponent);
+}
+
+function documentationPageIndexFromLocation(pages) {
+    const segments = documentationPathSegments();
+    if (segments.length !== 1) return -1;
+    return pages.findIndex(page => documentationPageSlug(page) === segments[0]);
+}
+
+function documentationPagePath(page) {
+    return new URL(encodeURIComponent(documentationPageSlug(page)), document.baseURI).pathname;
+}
+
+function endpointSlug(entry, entries = allEndpoints(state.project)) {
+    return slugFor(entry, entries, candidate => `${candidate?.endpoint?.method || "api"}-${candidate?.endpoint?.path || "endpoint"}`);
+}
+
+function endpointPath(entry) {
+    return new URL(`operations/${encodeURIComponent(endpointSlug(entry))}`, document.baseURI).pathname;
+}
+
+function schemaSlug(name, names = Object.keys(state.project?.schemas || {})) {
+    return slugFor(name, names, candidate => candidate);
+}
+
+function schemaPath(name) {
+    return new URL(`schemas/${encodeURIComponent(schemaSlug(name))}`, document.baseURI).pathname;
+}
+
+function endpointFromLocation() {
+    const segments = documentationPathSegments();
+    if (segments.length !== 2 || segments[0] !== "operations") return undefined;
+    const entries = allEndpoints(state.project);
+    return entries.find(entry => endpointSlug(entry, entries) === segments[1]);
+}
+
+function schemaNameFromLocation() {
+    const segments = documentationPathSegments();
+    if (segments.length !== 2 || segments[0] !== "schemas") return undefined;
+    const names = Object.keys(state.project.schemas || {});
+    return names.find(name => schemaSlug(name, names) === segments[1]);
+}
+
+function updateDocumentationHistory(path, history) {
+    if (history === "push") window.history.pushState({}, "", path);
+    else if (history === "replace") window.history.replaceState({}, "", path);
+}
+
+function scrollToLocationHash() {
+    if (!window.location.hash) return;
+    requestAnimationFrame(() => {
+        const id = decodeURIComponent(window.location.hash.slice(1));
+        document.getElementById(id)?.scrollIntoView({block: "start"});
+    });
+}
+
+function selectDocumentationPage(index, {history = "push", scroll = true} = {}) {
+    const page = state.project.documentationPages?.[index];
+    if (!page) return;
+    updateDocumentationHistory(documentationPagePath(page), history);
+    store.update({selectedKey: undefined, selectedPageIndex: index, selectedSchemaName: undefined, menuOpen: false});
+    if (scroll) window.scrollTo({top: 0, behavior: "auto"});
+}
+
+function selectSchema(name, {history = "push", scroll = true} = {}) {
+    if (!state.project.schemas?.[name]) return;
+    updateDocumentationHistory(schemaPath(name), history);
+    store.update({selectedKey: undefined, selectedPageIndex: undefined, selectedSchemaName: name, menuOpen: false});
+    if (scroll) window.scrollTo({top: 0, behavior: "auto"});
+}
+
 function setupTableOfContents() {
     const tableOfContents = root.querySelector("[data-table-of-contents]");
     if (!tableOfContents) return;
@@ -99,7 +192,7 @@ function setupTableOfContents() {
         item.className = `table-of-contents-item table-of-contents-item-level-${level}`;
         const link = document.createElement("a");
         link.className = `table-of-contents-link table-of-contents-link-level-${level}`;
-        link.href = `#${id}`;
+        link.href = `${window.location.pathname}${window.location.search}#${encodeURIComponent(id)}`;
         link.textContent = heading.textContent || "Section";
         link.addEventListener("click", () => {
             clearTimeout(clearSelectedHeading);
@@ -212,8 +305,12 @@ function render() {
     setupTableOfContents();
 }
 
-function selectEndpoint(key, focusRequest = false) {
+function selectEndpoint(key, focusRequest = false, {history = "push", scroll = true} = {}) {
+    const entry = allEndpoints(state.project).find(candidate => candidate.key === key);
+    if (!entry) return;
+    updateDocumentationHistory(endpointPath(entry), history);
     store.update({selectedKey: key, selectedPageIndex: undefined, selectedSchemaName: undefined, menuOpen: false});
+    if (scroll) window.scrollTo({top: 0, behavior: "auto"});
     if (!focusRequest) return;
     const panel = root.querySelector("[data-code-panel]");
     panel?.scrollIntoView({behavior: "smooth", block: "start"});
@@ -299,10 +396,10 @@ root.addEventListener("click", async event => {
     if (button.matches("#server-menu-toggle")) return setOverlayOpen("serverMenuOpen", !state.serverMenuOpen);
     if (button.matches("[data-server-url]")) return selectServer(button.dataset.serverUrl);
     if (button.matches(".endpoint-link")) return selectEndpoint(button.dataset.endpoint);
-    if (button.matches(".documentation-page-link")) return store.update({selectedKey: undefined, selectedPageIndex: Number(button.dataset.documentationPage), selectedSchemaName: undefined, menuOpen: false});
+    if (button.matches(".documentation-page-link")) return selectDocumentationPage(Number(button.dataset.documentationPage));
     if (button.matches("[data-page-endpoint]")) return selectEndpoint(button.dataset.pageEndpoint);
     if (button.matches("[data-page-try]")) return selectEndpoint(button.dataset.pageTry, true);
-    if (button.matches(".schema-link")) return store.update({selectedKey: undefined, selectedPageIndex: undefined, selectedSchemaName: button.dataset.schema, menuOpen: false});
+    if (button.matches(".schema-link")) return selectSchema(button.dataset.schema);
     if (button.matches("[data-optional-parameters-toggle]")) {
         state.optionalParametersOpen.set(state.selectedKey, !state.optionalParametersOpen.get(state.selectedKey));
         return render();
@@ -361,14 +458,44 @@ window.addEventListener("keydown", event => {
     }
 });
 
+window.addEventListener("popstate", () => {
+    const pages = state.project?.documentationPages || [];
+    const pageIndex = documentationPageIndexFromLocation(pages);
+    if (pageIndex >= 0) selectDocumentationPage(pageIndex, {history: "none", scroll: false});
+    else {
+        const endpoint = endpointFromLocation();
+        const schemaName = schemaNameFromLocation();
+        if (endpoint) selectEndpoint(endpoint.key, false, {history: "none", scroll: false});
+        else if (schemaName) selectSchema(schemaName, {history: "none", scroll: false});
+        else if (pages.length) selectDocumentationPage(0, {history: "replace", scroll: false});
+        else selectEndpoint(allEndpoints(state.project)[0]?.key, false, {history: "replace", scroll: false});
+    }
+    scrollToLocationHash();
+});
+
 async function start() {
     root.innerHTML = '<div class="grid min-h-screen place-items-center text-ink-400">Loading documentation…</div>';
     try {
         state.project = await loadProject();
         state.serverUrl = state.project.servers?.[0]?.url;
-        if (state.project.documentationPages?.length) state.selectedPageIndex = 0;
-        else state.selectedKey = allEndpoints(state.project)[0]?.key;
+        const pageIndex = documentationPageIndexFromLocation(state.project.documentationPages || []);
+        if (pageIndex >= 0) state.selectedPageIndex = pageIndex;
+        else {
+            const endpoint = endpointFromLocation();
+            const schemaName = schemaNameFromLocation();
+            if (endpoint) state.selectedKey = endpoint.key;
+            else if (schemaName) state.selectedSchemaName = schemaName;
+            else if (state.project.documentationPages?.length) {
+                state.selectedPageIndex = 0;
+                updateDocumentationHistory(documentationPagePath(state.project.documentationPages[0]), "replace");
+            } else {
+                const firstEndpoint = allEndpoints(state.project)[0];
+                state.selectedKey = firstEndpoint?.key;
+                if (firstEndpoint) updateDocumentationHistory(endpointPath(firstEndpoint), "replace");
+            }
+        }
         render();
+        scrollToLocationHash();
     } catch (error) {
         root.innerHTML = `<main class="grid min-h-screen place-items-center p-6"><section class="max-w-md rounded-xl border border-ink-800 bg-ink-900 p-6"><h1 class="text-xl font-bold text-white">Documentation unavailable</h1><p class="mt-2 text-ink-400">${escapeHtml(error.message)}</p><button class="mt-5 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand/90 transition-colors" onclick="location.reload()" type="button">Try again</button></section></main>`;
     }
