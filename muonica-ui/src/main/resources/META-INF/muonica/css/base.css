@@ -5,25 +5,62 @@
     --muonica-surface-hover: #1c1c20;
     --muonica-border: #26262b;
     --muonica-border-strong: #333338;
+    --muonica-border-hover: #51515a;
     --muonica-text: #b4b4bc;
-    --muonica-text-muted: #6b6b74;
-    --muonica-text-subtle: #4a4a52;
-    --muonica-white: #f7f7f8;
-    --muonica-brand: #ff4b3e;
+    --muonica-text-muted: #9898a2;
+    --muonica-text-subtle: #84848f;
+    --muonica-text-strong: #f7f7f8;
+
+    --muonica-primary: #a5b4fc;
+    --muonica-primary-hover: #c7d2fe;
+    --muonica-on-primary: #15182d;
+    --muonica-focus: var(--muonica-primary);
+    --muonica-secondary: var(--muonica-surface-hover);
+    --muonica-secondary-hover: var(--muonica-border);
+    --muonica-secondary-active: var(--muonica-border-strong);
+    --muonica-on-secondary: var(--muonica-text-strong);
+
     --muonica-success: #3ddc97;
     --muonica-info: #7dd3fc;
     --muonica-warning: #fbbf24;
     --muonica-danger: #f87171;
+    --muonica-lavender: #c4b5fd;
+    --muonica-status-internal: #a78bfa;
+    --muonica-required: var(--muonica-text);
+
+    --muonica-method-get: var(--muonica-success);
+    --muonica-method-post: var(--muonica-info);
+    --muonica-method-put: var(--muonica-warning);
+    --muonica-method-patch: var(--muonica-lavender);
+    --muonica-method-delete: var(--muonica-danger);
+    --muonica-syntax-string: var(--muonica-success);
+    --muonica-syntax-keyword: var(--muonica-lavender);
+    --muonica-syntax-type: var(--muonica-info);
+    --muonica-syntax-call: var(--muonica-warning);
+
+    --muonica-scrim-rgb: 0, 0, 0;
     --muonica-radius-sm: 6px;
     --muonica-radius-md: 8px;
     --muonica-radius-lg: 12px;
     --muonica-radius-xl: 16px;
-    --muonica-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+    --muonica-shadow: 0 12px 40px rgba(var(--muonica-scrim-rgb), .18);
 }
 
 * { box-sizing: border-box; }
-html { background: var(--muonica-bg); }
-body { background: radial-gradient(circle at 72% -12%, rgba(255, 75, 62, .075), transparent 28rem), var(--muonica-bg); color: var(--muonica-text); }
-::selection { background: var(--muonica-brand); color: white; }
+
+html { background: var(--muonica-bg); scroll-behavior: smooth; }
+
+body {
+    background: var(--muonica-bg);
+    color: var(--muonica-text);
+}
+
+::selection { background: var(--muonica-primary); color: var(--muonica-on-primary); }
+
 button, input, [contenteditable="true"] { font: inherit; }
-button:focus-visible, [contenteditable="true"]:focus-visible { outline: 2px solid rgba(255, 75, 62, .8); outline-offset: 2px; }
+
+button:focus-visible,
+[contenteditable="true"]:focus-visible {
+    outline: 2px solid var(--muonica-focus);
+    outline-offset: 2px;
+}

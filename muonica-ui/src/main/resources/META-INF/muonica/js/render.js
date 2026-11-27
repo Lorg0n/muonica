@@ -19,27 +19,23 @@ function tableOfContents(id = "") {
     return `<nav ${id ? `id="${id}"` : ""} class="table-of-contents aside-card" data-table-of-contents aria-label="On this page" hidden></nav>`;
 }
 
-function tryRequestAction(endpoint, state) {
+function requestAuthorizationRequirements(endpoint, state) {
     if (
         !endpoint?.documentationBlocks?.some(
             (block) =>
                 block.type === "slot" && block.attributes?.name === "request",
         )
     )
-        return "";
+        return null;
 
     const schemes =
         securityGroupsFor(endpoint)[state.securityGroupIndex || 0] || [];
-    const requirements = schemes
+    return schemes
         .map(
             (name) =>
                 `${escapeHtml(name)}${state.authorization?.[name] ? "" : " (not configured)"}`,
         )
         .join(" + ");
-    return `<div class="try-request-action">
-        <button class="send-button" data-try-request type="button">Try request</button>
-        ${requirements ? `<p class="try-request-auth">Requires ${requirements}</p>` : ""}
-    </div>`;
 }
 
 function metadataValue(schema, value) {
@@ -170,7 +166,7 @@ function schemaPage(name, schema, schemas) {
                 <div class="aside-card"><p class="eyebrow mb-4">At a glance</p><dl class="space-y-4">
                     <div><dt class="section-meta">Type</dt><dd class="mono mt-1 text-sm text-white">${escapeHtml(schemaDisplayType(schema))}</dd></div>
                     <div><dt class="section-meta">Properties</dt><dd class="mt-1 text-sm text-white">${propertyCount}</dd></div>
-                    <div><dt class="section-meta">Reference</dt><dd class="mt-1 text-xs leading-5"><a class="text-brand hover:text-white hover:underline" href="./openapi.json">OpenAPI schema →</a></dd></div>
+                    <div><dt class="section-meta">Reference</dt><dd class="mt-1 text-xs leading-5"><a class="text-primary hover:text-white hover:underline" href="./openapi.json">OpenAPI schema →</a></dd></div>
                 </dl></div>
             </aside>
         </div>
@@ -616,20 +612,20 @@ export function highlightedJson(code) {
     return escapeHtml(code)
         .replace(
             /(&quot;[^&]+&quot;)(?=:)/g,
-            '<span class="text-sky-300">$1</span>',
+            '<span class="syntax-type">$1</span>',
         )
-        .replace(/: (&quot;.*?&quot;)/g, ': <span class="text-mint">$1</span>')
+        .replace(/: (&quot;.*?&quot;)/g, ': <span class="syntax-string">$1</span>')
         .replace(
             /: (-?\d+(?:\.\d+)?|true|false|null)([,}]?)/g,
-            ': <span class="text-brand">$1</span>$2',
+            ': <span class="syntax-keyword">$1</span>$2',
         );
 }
 
 export function highlightedCurl(code) {
     return escapeHtml(code)
-        .replace(/^(curl)/, '<span class="text-sky-300">$1</span>')
-        .replace(/(-X|-H|-d)(?=\s)/g, '<span class="text-brand">$1</span>')
-        .replace(/(https?:\/\/[^\s\\]+)/g, '<span class="text-mint">$1</span>');
+        .replace(/^(curl)/, '<span class="syntax-type">$1</span>')
+        .replace(/(-X|-H|-d)(?=\s)/g, '<span class="syntax-keyword">$1</span>')
+        .replace(/(https?:\/\/[^\s\\]+)/g, '<span class="syntax-string">$1</span>');
 }
 
 export function exampleForSchema(schema, schemas = {}, depth = 0) {
@@ -798,7 +794,7 @@ function codePanel(endpoint, project, state = {}) {
                         .join("")}
                 </div>
                 <div class="flex items-center gap-2">
-                    <span id="json-error" class="hidden text-[11px] font-medium text-brand" role="alert"></span>
+                    <span id="json-error" class="hidden text-[11px] font-medium text-danger" role="alert"></span>
                     <button class="copy-code w-7 h-7 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" data-copy-kind="code" aria-label="Copy code" type="button">${copyIcon}</button>
                 </div>
             </div>
@@ -820,7 +816,7 @@ function codePanel(endpoint, project, state = {}) {
                               .join("")}</div>`
                         : ""
                 }
-                ${hasBody && !multipart ? `<pre id="code-json" data-code-language="json" role="textbox" aria-label="Request JSON" aria-multiline="true" contenteditable="true" spellcheck="false" data-content-type="${escapeHtml(contentType)}" class="code-editor mono text-[13px] leading-6 text-ink-200 px-4 py-4 outline-none whitespace-pre focus:bg-ink-850/40"${activeTab === "json" ? "" : " hidden"}>${highlightedJson(code)}</pre>` : ""}
+                ${hasBody && !multipart ? `<pre id="code-json" data-code-language="json" role="textbox" aria-label="Request JSON" aria-multiline="true" contenteditable="true" spellcheck="false" data-content-type="${escapeHtml(contentType)}" class="code-editor mono text-[13px] leading-6 text-ink-200 px-4 py-4 outline-none whitespace-pre"${activeTab === "json" ? "" : " hidden"}>${highlightedJson(code)}</pre>` : ""}
                 ${Object.entries(examples)
                     .map(
                         ([language, markup]) =>
@@ -830,7 +826,7 @@ function codePanel(endpoint, project, state = {}) {
             </div>
             <div class="panel-footer">
                 <span class="text-[11px] text-ink-500">${protectedEndpoint ? "Saved authorization is applied automatically." : "Requests are sent to this API."}</span>
-                <button id="send-btn" class="send-button flex items-center gap-2 disabled:opacity-60 disabled:cursor-wait text-xs font-semibold px-4 py-2 rounded-lg transition-colors shrink-0" type="button">
+                <button id="send-btn" class="primary-button flex items-center gap-2 disabled:opacity-60 disabled:cursor-wait justify-center text-xs font-semibold px-4 py-2 rounded-lg transition-colors shrink-0" type="button">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 14 0M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     Send request
                 </button>
@@ -879,12 +875,12 @@ function responseList(responses, schemas = {}) {
                       )
                     : null;
                 const responseHeader = `<div class="flex flex-1 min-w-0 gap-4 items-center p-4">
-                <span class="mono font-bold ${success ? "text-mint bg-mint/5" : "text-brand bg-brand/5"} px-2 py-1 rounded text-sm shrink-0">${escapeHtml(response.statusCode || "—")}</span>
+                <span class="mono font-bold ${success ? "response-status-success" : "response-status-error"} px-2 py-1 rounded text-sm shrink-0">${escapeHtml(response.statusCode || "—")}</span>
                 <span class="text-sm text-ink-300">${escapeHtml(response.description || "Response")}</span>
             </div>`;
                 return example
                     ? `<details class="response-disclosure content-surface overflow-hidden">
-            <summary class="flex items-center cursor-pointer hover:bg-ink-850/50 transition-colors">
+            <summary class="flex items-center cursor-pointer transition-colors">
                 ${responseHeader}
                 <span class="ml-auto mr-4">${responseChevron}</span>
             </summary>
@@ -899,13 +895,13 @@ function markdownInline(value) {
     let result = escapeHtml(value);
     result = result.replace(
         /`([^`]+)`/g,
-        '<code class="mono text-brand bg-ink-850 rounded px-1.5 py-0.5 text-[.9em]">$1</code>',
+        '<code class="mono syntax-type bg-ink-850 rounded px-1.5 py-0.5 text-[.9em]">$1</code>',
     );
     result = result.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     result = result.replace(/\*([^*]+)\*/g, "<em>$1</em>");
     result = result.replace(
         /\[([^\]]+)\]\(((?:https?:\/\/|\/|\.|#)[^\s)]+)\)/g,
-        '<a class="text-brand hover:underline" href="$2" target="_blank" rel="noreferrer">$1</a>',
+        '<a class="text-primary hover:underline" href="$2" target="_blank" rel="noreferrer">$1</a>',
     );
     return result;
 }
@@ -1126,7 +1122,7 @@ function endpointReferenceBlock(block, project) {
             ${methodBadge(method)}
             <div class="min-w-0"><p class="endpoint-reference-title">${escapeHtml(title)}</p><code class="endpoint-reference-path">${escapeHtml(path)}</code></div>
         </div>
-        <button class="endpoint-reference-try" data-page-try="${escapeHtml(key)}" type="button">Try</button>
+        <button class="endpoint-reference-try secondary-button transition-colors motion-reduce:transition-none" data-page-try="${escapeHtml(key)}" type="button">Try</button>
     </section>`;
 }
 
@@ -1242,7 +1238,7 @@ function authorizationModal(project, state = {}) {
                     )
                     .join("")}
                 <p class="auth-security-note">${configured ? `${configured} of ${schemes.length} scheme${schemes.length === 1 ? "" : "s"} configured.` : "No credentials configured yet."} Values are stored with browser local storage.</p>
-                <div class="auth-modal-actions"><button id="clear-authorization" class="auth-clear" type="button" ${configured ? "" : "disabled"}>Clear all</button><div class="flex items-center gap-2"><button id="auth-cancel" class="auth-cancel" type="button">Cancel</button><button class="send-button auth-save" type="submit">Save authorization</button></div></div>
+                <div class="auth-modal-actions"><button id="clear-authorization" class="auth-clear" type="button" ${configured ? "" : "disabled"}>Clear all</button><div class="flex items-center gap-2"><button id="auth-cancel" class="auth-cancel" type="button">Cancel</button><button class="primary-button auth-save" type="submit">Save authorization</button></div></div>
             </form>
         </section>
     </div>`;
@@ -1272,6 +1268,7 @@ export function renderShell(
         endpoint?.description ||
         selected?.group.description ||
         project.description;
+    const requestRequirements = requestAuthorizationRequirements(endpoint, state);
     const endpointPath = endpoint?.path || "";
 
     const schemes = project.securitySchemes || [];
@@ -1355,18 +1352,24 @@ export function renderShell(
                     ${documentationStatuses(documentationStatusLabels(endpoint.badges))}
                     ${description ? `<p class="endpoint-description text-[15px] text-ink-300 leading-7 mb-7">${escapeHtml(description)}</p>` : ""}
                     <div class="endpoint-line" aria-label="API endpoint">
-                        ${methodLabel(endpoint.method)}
-                        <code id="endpoint-url" class="endpoint-path mono text-[13px] text-ink-200 px-2 py-1.5 flex-1">${escapeHtml(endpointPath)}</code>
-                        <button class="copy-code shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" data-copy="${escapeHtml(endpointPath)}" aria-label="Copy endpoint path" type="button">${copyIcon}</button>
+                        <div class="endpoint-address">
+                            ${methodLabel(endpoint.method)}
+                            <code id="endpoint-url" class="endpoint-path mono text-[13px] text-ink-200 px-2 py-1.5 flex-1">${escapeHtml(endpointPath)}</code>
+                            <button class="copy-code shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" data-copy="${escapeHtml(endpointPath)}" aria-label="Copy endpoint path" type="button">${copyIcon}</button>
+                        </div>
+                        ${requestRequirements === null ? "" : `<button class="try-request-button secondary-button inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-semibold leading-4 transition-colors motion-reduce:transition-none" data-try-request type="button"${requestRequirements ? ' aria-describedby="try-request-auth"' : ""}>
+                            Try request
+                            <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-5-5 5 5 5-5"/></svg>
+                        </button>`}
                     </div>
-                    ${tryRequestAction(endpoint, state)}
+                    ${requestRequirements ? `<p id="try-request-auth" class="try-request-auth">Requires ${requestRequirements}</p>` : ""}
                 </div>
 
                 <div class="docs-layout endpoint-layout grid grid-cols-1 xl:grid-cols-[minmax(0,850px)_240px] gap-10 lg:gap-14">
                     <aside class="docs-aside endpoint-aside" data-table-of-contents-aside="endpoint" aria-label="Endpoint details">
                         <button class="endpoint-contents-toggle" data-toggle-contents type="button" aria-expanded="false" aria-controls="muonica:endpoint-contents" hidden>On this page<span aria-hidden="true">⌄</span></button>
                         ${tableOfContents("muonica:endpoint-contents")}
-                        <a class="endpoint-openapi text-brand hover:text-white hover:underline" href="./openapi.json">OpenAPI schema →</a>
+                        <a class="endpoint-openapi text-primary hover:text-white hover:underline" href="./openapi.json">OpenAPI schema →</a>
                     </aside>
                     <article class="docs-article">
                         ${documentationBlocks(endpoint.documentationBlocks, endpoint, project, state)}

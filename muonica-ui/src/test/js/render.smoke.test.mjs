@@ -376,8 +376,10 @@ test("renders an endpoint as an article flow", () => {
     };
     const html = renderShell(project, selected, "");
 
-    assert.match(html, /data-try-request type="button">Try request/);
-    assert.match(html, /Requires bearerAuth \(not configured\)/);
+    assert.match(
+        html,
+        /class="endpoint-line"[^>]*>\s*<div class="endpoint-address">[^]*?aria-label="Copy endpoint path"[^]*?<\/button>\s*<\/div>\s*<button[^>]*data-try-request type="button" aria-describedby="try-request-auth">\s*Try request[^]*?<\/button>\s*<\/div>\s*<p id="try-request-auth"[^>]*>Requires bearerAuth \(not configured\)<\/p>/,
+    );
     assert.match(html, /aria-controls="muonica:endpoint-contents"/);
     assert.match(
         html,
@@ -395,7 +397,7 @@ test("renders an endpoint as an article flow", () => {
     assert.match(html, />muonica<\/span>/);
     assert.match(
         html,
-        /class="endpoint-line"[^>]*>\s*<span class="method-label text-method-get">GET<\/span>/,
+        /class="endpoint-address">\s*<span class="method-label text-method-get">GET<\/span>/,
     );
     assert.match(html, /<h1 class="endpoint-title[^>]*>Get user<\/h1>/);
     assert.match(html, /class="docs-status docs-status-admin"/);
@@ -627,19 +629,19 @@ test("renders scalar response fields when their schemas include empty properties
 
     assert.match(
         html,
-        /<span class="text-sky-300">&quot;id&quot;<\/span>: <span class="text-mint">&quot;00000000-0000-0000-0000-000000000000&quot;<\/span>/,
+        /<span class="syntax-type">&quot;id&quot;<\/span>: <span class="syntax-string">&quot;00000000-0000-0000-0000-000000000000&quot;<\/span>/,
     );
     assert.match(
         html,
-        /<span class="text-sky-300">&quot;total&quot;<\/span>: <span class="text-brand">0<\/span>/,
+        /<span class="syntax-type">&quot;total&quot;<\/span>: <span class="syntax-keyword">0<\/span>/,
     );
     assert.match(
         html,
-        /<span class="text-sky-300">&quot;paid&quot;<\/span>: <span class="text-brand">true<\/span>/,
+        /<span class="syntax-type">&quot;paid&quot;<\/span>: <span class="syntax-keyword">true<\/span>/,
     );
     assert.doesNotMatch(
         html,
-        /<span class="text-sky-300">&quot;total&quot;<\/span>: \{\}/,
+        /<span class="syntax-type">&quot;total&quot;<\/span>: \{\}/,
     );
 });
 

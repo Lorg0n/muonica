@@ -206,7 +206,7 @@ export async function sendRequest(root, state) {
         status.className =
             "mono text-xs font-bold px-2 py-0.5 rounded border response-status-error";
         responseTime.textContent = `${Math.max(1, Math.round(performance.now() - started))}ms`;
-        responseBody.innerHTML = `<span class="text-brand">${escapeHtml(error.message || "The request could not be sent.")}</span>`;
+        responseBody.innerHTML = `<span class="text-danger">${escapeHtml(error.message || "The request could not be sent.")}</span>`;
     } finally {
         if (button.isConnected) {
             button.disabled = false;

@@ -1,4 +1,4 @@
-.doc-header { background: rgba(10, 10, 11, .86); border-color: var(--muonica-border); }
+.doc-header { background: color-mix(in srgb, var(--muonica-bg) 86%, transparent); border-color: var(--muonica-border); }
 .sidebar-shell {
     position: sticky;
     top: 4rem;
@@ -11,7 +11,7 @@
     height: 100%;
     border-color: var(--muonica-border);
     scrollbar-width: thin;
-    scrollbar-color: rgba(151, 151, 160, .42) transparent;
+    scrollbar-color: color-mix(in srgb, var(--muonica-text-muted) 42%, transparent) transparent;
 }
 .sidebar-resizer {
     position: absolute;
@@ -34,12 +34,12 @@ body.sidebar-resizing * { cursor: col-resize !important; user-select: none !impo
 .doc-nav::-webkit-scrollbar { width: 5px; }
 .doc-nav::-webkit-scrollbar-track { background: transparent; }
 .doc-nav::-webkit-scrollbar-thumb {
-    background: rgba(151, 151, 160, .42);
+    background: color-mix(in srgb, var(--muonica-text-muted) 42%, transparent);
     border: 1px solid transparent;
     border-radius: 999px;
     background-clip: padding-box;
 }
-.doc-nav::-webkit-scrollbar-thumb:hover { background-color: rgba(194, 194, 201, .62); }
+.doc-nav::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--muonica-text) 62%, transparent); }
 .doc-nav::-webkit-scrollbar-button { display: none; }
 .docs-search-input { direction: ltr; text-align: left; unicode-bidi: isolate; }
 .docs-main { width: 100%; }
@@ -47,8 +47,8 @@ body.sidebar-resizing * { cursor: col-resize !important; user-select: none !impo
 .docs-article { min-width: 0; max-width: 850px; }
 .docs-aside { position: sticky; top: 6.5rem; margin-top: 3rem; }
 .eyebrow { color: var(--muonica-text-muted); font-size: 11px; font-weight: 700; letter-spacing: .12em; line-height: 1.4; text-transform: uppercase; }
-.endpoint-hero { padding-bottom: 2.25rem; border-bottom: 1px solid rgba(38, 38, 43, .72); }
+.endpoint-hero { padding-bottom: 2.25rem; border-bottom: 1px solid color-mix(in srgb, var(--muonica-border) 72%, transparent); }
 .endpoint-title { max-width: 760px; text-wrap: balance; }
 .endpoint-description { max-width: 680px; }
-.aside-card { padding: 1.1rem 1.15rem; background: rgba(17, 17, 19, .6); border: 1px solid var(--muonica-border); border-radius: var(--muonica-radius-lg); }
+.aside-card { padding: 1.1rem 1.15rem; background: color-mix(in srgb, var(--muonica-surface) 60%, transparent); border: 1px solid var(--muonica-border); border-radius: var(--muonica-radius-lg); }
 @media (max-width: 1279px) { .docs-aside { position: static; margin-top: 0; } }
