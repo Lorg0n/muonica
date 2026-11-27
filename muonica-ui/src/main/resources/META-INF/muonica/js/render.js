@@ -744,8 +744,12 @@ function renderNavigation(pages, groups, schemas, selectedKey, selectedPageIndex
     const endpointMarkup = groups.map((group, groupIndex) => {
         const endpoints = (group.endpoints || []).filter(endpoint => !term || [endpoint.path, endpoint.summary, endpoint.description, group.name].filter(Boolean).join(" ").toLowerCase().includes(term));
         if (!endpoints.length) return "";
-        return `<div class="mb-7"><p class="eyebrow mb-2">${escapeHtml(group.name || "API")}</p>
-        <nav class="space-y-0.5 text-[14px]">${endpoints.map(endpoint => {
+        const groupKey = String(groupIndex);
+        const active = selectedKey?.startsWith(`${groupKey}:`);
+        const open = Boolean(term) || (state.endpointGroupsOpen?.get(groupKey) ?? active);
+        return `<details class="endpoint-group mb-2" data-endpoint-group="${groupKey}"${open ? " open" : ""}>
+        <summary class="eyebrow${active ? " endpoint-group-active" : ""}">${escapeHtml(group.name || "API")}<svg class="schemas-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+        <div class="space-y-0.5 text-[14px] pb-3">${endpoints.map(endpoint => {
             const key = `${groupIndex}:${group.endpoints.indexOf(endpoint)}`;
             const selected = key === selectedKey;
             const method = (endpoint.method || "API").toUpperCase();
@@ -763,7 +767,7 @@ function renderNavigation(pages, groups, schemas, selectedKey, selectedPageIndex
                         : `<span class="sidebar-endpoint-meta"><code class="sidebar-endpoint-title" data-sidebar-endpoint-label>${escapeHtml(endpoint.path)}</code></span>${documentationBadges(endpoint.badges, true)}`}
                 </span>
             </button>`;
-        }).join("")}</nav></div>`;
+        }).join("")}</div></details>`;
     }).join("");
     const schemaMarkup = schemaNavigation(schemas, query, state);
     return pageSection || endpointMarkup || schemaMarkup

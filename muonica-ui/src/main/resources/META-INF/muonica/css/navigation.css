@@ -14,6 +14,17 @@
 .schemas-section[open] > summary .schemas-chevron { transform: rotate(180deg); }
 .schemas-list { display: grid; gap: .5rem; margin-top: .75rem; }
 .schemas-section > summary:hover { color: var(--muonica-white); }
+.endpoint-group > summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem 0;
+    cursor: pointer;
+    list-style: none;
+}
+.endpoint-group > summary::-webkit-details-marker { display: none; }
+.endpoint-group > summary:hover, .endpoint-group > .endpoint-group-active { color: var(--muonica-white); }
+.endpoint-group[open] > summary .schemas-chevron { transform: rotate(180deg); }
 .schema-link { display: flex; min-width: 0; align-items: baseline; gap: .5rem; border-radius: var(--muonica-radius-sm); padding: .6rem .7rem; color: var(--muonica-text-muted); text-align: left; }
 .schema-link:hover { background: var(--muonica-surface-hover); color: var(--muonica-text); }
 .schema-link-selected { background: var(--muonica-surface-hover); color: var(--muonica-white); }

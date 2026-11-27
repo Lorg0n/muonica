@@ -15,6 +15,19 @@ import { curlFor, pathValuesFor, renderMarkdown, renderShell } from "../../main/
 import { documentationBadges } from "../../main/resources/META-INF/muonica/js/components/common.js";
 import { validateParameters } from "../../main/resources/META-INF/muonica/js/features/request.js";
 
+test("endpoint groups reveal the current operation and search matches", () => {
+    const group = project.groups[0];
+    const selected = { group, endpoint: group.endpoints[0], key: "0:0" };
+    const collapsed = { endpointGroupsOpen: new Map([["0", false]]) };
+    assert.match(renderShell(project, undefined, ""), /data-endpoint-group="0">/);
+    assert.match(renderShell(project, selected, ""), /data-endpoint-group="0" open>/);
+    assert.match(renderShell(project, selected, "", false, collapsed), /data-endpoint-group="0">/);
+    assert.equal(
+        [...renderShell(project, selected, "/users", true, collapsed).matchAll(/data-endpoint-group="0" open>/g)].length,
+        2
+    );
+});
+
 const project = {
     name: "Muonica demo",
     version: "1.0",

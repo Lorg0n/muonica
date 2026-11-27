@@ -23,6 +23,7 @@ const state = {
     activeTabs: new Map(),
     securityGroupIndexes: new Map(),
     schemasOpen: false,
+    endpointGroupsOpen: new Map(),
     selectedSchemaName: undefined,
     sidebarWidth: loadSidebarWidth(),
     selectedEntry() { return allEndpoints(this.project).find(item => item.key === this.selectedKey); },
@@ -34,6 +35,7 @@ const state = {
             activeTab: this.activeTabs.get(this.selectedKey) || "json",
             securityGroupIndex: this.securityGroupIndexes.get(this.selectedKey) || 0,
             schemasOpen: this.schemasOpen,
+            endpointGroupsOpen: this.endpointGroupsOpen,
             selectedSchemaName: this.selectedSchemaName,
             selectedPageIndex: this.selectedPageIndex,
             sidebarWidth: this.sidebarWidth,
@@ -313,6 +315,7 @@ function render() {
 function selectEndpoint(key, focusRequest = false, {history = "push", scroll = true} = {}) {
     const entry = allEndpoints(state.project).find(candidate => candidate.key === key);
     if (!entry) return;
+    state.endpointGroupsOpen.set(key.split(":")[0], true);
     updateDocumentationHistory(endpointPath(entry), history);
     store.update({selectedKey: key, selectedPageIndex: undefined, selectedSchemaName: undefined, menuOpen: false});
     if (scroll) window.scrollTo({top: 0, behavior: "auto"});
@@ -395,6 +398,18 @@ root.addEventListener("toggle", event => {
 }, true);
 
 root.addEventListener("click", async event => {
+    const groupSummary = event.target.closest("[data-endpoint-group] > summary");
+    if (groupSummary) {
+        event.preventDefault();
+        const group = groupSummary.parentElement;
+        const groupKey = group.dataset.endpointGroup;
+        const open = !group.open;
+        if (!state.query.trim()) state.endpointGroupsOpen.set(groupKey, open);
+        root.querySelectorAll(`[data-endpoint-group="${groupKey}"]`).forEach(disclosure => {
+            disclosure.open = open;
+        });
+        return;
+    }
     const button = event.target.closest("button");
     if (!button) return;
     if (button.matches("#menu-toggle")) return store.update({menuOpen: !state.menuOpen});
