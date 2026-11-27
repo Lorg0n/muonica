@@ -6,6 +6,9 @@
 @import url("./css/layout.css");
 @import url("./css/navigation.css");
 
+/* The hidden attribute must override component display rules. */
+[hidden] { display: none !important; }
+
 .method-label {
     flex: none;
     font: 600 11px/16px 'JetBrains Mono', monospace;
