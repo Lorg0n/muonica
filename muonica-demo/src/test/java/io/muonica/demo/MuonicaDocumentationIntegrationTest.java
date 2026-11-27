@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.muonica.core.model.api.ApiEndpoint;
+import io.muonica.core.model.api.ApiParameter;
 import io.muonica.core.model.api.ApiProject;
 import io.muonica.core.model.documentation.DocumentationBlock;
 import io.muonica.spring.web.MuonicaDocumentationController;
@@ -52,15 +53,15 @@ class MuonicaDocumentationIntegrationTest {
                         .orElseThrow()
                         .parameterName());
         assertTrue(
-                project.groups().stream().flatMap(group -> group.endpoints().stream()).count()
+                project.groups().stream().mapToLong(group -> group.endpoints().size()).sum()
                         >= 16);
         assertNotNull(project.schemas().get("UserResponse"));
         assertTrue(project.schemas().get("UserResponse").properties().containsKey("role"));
         assertTrue(project.documentationBlocks().isEmpty());
         assertEquals(1, project.documentationPages().size());
-        assertEquals("Getting started", project.documentationPages().get(0).title());
+        assertEquals("Getting started", project.documentationPages().getFirst().title());
         assertTrue(
-                project.documentationPages().get(0).blocks().stream()
+                project.documentationPages().getFirst().blocks().stream()
                         .anyMatch(block ->
                                 block.type().equals("endpoint")
                                         && block.attributes().get("method").equals("POST")
@@ -119,7 +120,7 @@ class MuonicaDocumentationIntegrationTest {
                                 parameter.name().equals("page")
                                         || parameter.name().equals("size")
                                         || parameter.name().equals("sort"))
-                        .map(parameter -> parameter.name())
+                        .map(ApiParameter::name)
                         .toList());
         assertEquals(
                 "25",
