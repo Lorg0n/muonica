@@ -53,8 +53,7 @@ class MuonicaDocumentationIntegrationTest {
                         .orElseThrow()
                         .parameterName());
         assertTrue(
-                project.groups().stream().mapToLong(group -> group.endpoints().size()).sum()
-                        >= 16);
+                project.groups().stream().mapToLong(group -> group.endpoints().size()).sum() >= 16);
         assertNotNull(project.schemas().get("UserResponse"));
         assertTrue(project.schemas().get("UserResponse").properties().containsKey("role"));
         assertTrue(project.documentationBlocks().isEmpty());
