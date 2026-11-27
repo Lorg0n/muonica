@@ -3,8 +3,11 @@
 The frontend consumes the neutral Muonica JSON model. It renders Markdown, notices, generic diagram blocks,
 and generated technical slots without becoming part of the Java library's internal model.
 
-Diagram runtimes are optional and are not loaded from a CDN. Without a renderer, the UI keeps the original
-diagram source visible.
+Mermaid diagrams render automatically using the bundled runtime, without a CDN. Use the button in the diagram header to switch between the diagram and its source. The source is shown automatically if rendering fails. Other diagram types can use the optional
+`globalThis.muonicaDiagramRenderers` registry; a registered `mermaid` renderer overrides the built-in one.
+
+The checked-in Mermaid runtime is generated from the version pinned in `package-lock.json`. To update it,
+change the dependency, run `npm ci` and `npm run build:mermaid`, and commit the updated runtime and license.
 
 ### Tailwind CSS
 

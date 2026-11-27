@@ -8,7 +8,11 @@ import {
 import { escapeHtml, highlightedJson, renderShell } from "./render.js";
 import { copyIcon } from "./components/common.js";
 import { copyText, showCopyResult } from "./lib/clipboard.js";
-import { renderDiagram } from "./features/diagrams.js";
+import {
+    renderDiagram,
+    renderMermaidDiagrams,
+    toggleDiagramSource,
+} from "./features/diagrams.js";
 import {
     editorText,
     sendRequest,
@@ -464,6 +468,7 @@ function render() {
             scrollPositions.get(element.dataset.preserveScroll) || 0;
     });
     setupTableOfContents();
+    renderMermaidDiagrams(root);
 }
 
 function selectEndpoint(
@@ -662,6 +667,8 @@ root.addEventListener("click", async (event) => {
     }
     if (button.matches(".code-tab")) return setActiveTab(button);
     if (button.matches("#send-btn")) return sendRequest(root, state);
+    if (button.matches("[data-diagram-source-toggle]"))
+        return toggleDiagramSource(button);
     if (button.matches("[data-diagram-render]")) return renderDiagram(button);
     if (button.matches(".copy-code")) return copyFrom(button);
     if (button.matches(".copy-response, [data-copy-section]")) {

@@ -15,6 +15,7 @@ import {
     curlFor,
     pathValuesFor,
     renderMarkdown,
+    documentationBlocks,
     renderShell,
     requestExamples,
 } from "../../main/resources/META-INF/muonica/js/render.js";
@@ -434,7 +435,10 @@ test("renders an endpoint as an article flow", () => {
     assert.match(html, /data-tab="javascript"[^>]*>JavaScript<\/button>/);
     assert.match(html, /data-tab="java"[^>]*>Java<\/button>/);
     assert.match(html, /id="response-panel"[^>]* hidden>/);
-    assert.match(html, /<details class="responses-section section-block">/);
+    assert.match(
+        html,
+        /<details class="responses-section section-block" open>/,
+    );
     assert.match(
         html,
         /<details class="response-disclosure content-surface overflow-hidden">/,
@@ -1230,4 +1234,23 @@ test("keeps sparse endpoints calm", () => {
     assert.doesNotMatch(html, /Authentication/);
     assert.doesNotMatch(html, /Parameters/);
     assert.doesNotMatch(html, /<table/);
+});
+
+test("hides Mermaid source until its header button is used", () => {
+    const html = documentationBlocks(
+        [
+            {
+                type: "diagram",
+                content: "flowchart LR\n A --> B",
+                attributes: { renderer: "mermaid" },
+            },
+        ],
+        {},
+        {},
+    );
+    assert.match(html, /<pre class="diagram-source[^"]*" hidden>/);
+    assert.match(
+        html,
+        /data-diagram-source-toggle[^>]*aria-pressed="false"[^>]*aria-label="Show source"[^>]*><svg[^]*?class="diagram-source-slash"/,
+    );
 });

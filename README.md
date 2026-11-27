@@ -169,7 +169,7 @@ The endpoint requires an authenticated request.
 Supported directives include:
 
 - `:::notice info`, `:::notice warning`, and `:::notice danger`
-- `:::diagram mermaid`
+- `:::diagram mermaid` (rendered automatically using the bundled Mermaid runtime; source is shown if rendering fails)
 - `:::slot security`, `:::slot request`, `:::slot responses`, and `:::slot parameters`
 
 Documentation is resolved and cached during application startup. If a source is invalid, Muonica fails fast by default. To keep the application running and expose diagnostics in the JSON model instead, configure:

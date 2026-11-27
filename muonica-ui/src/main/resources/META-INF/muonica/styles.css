@@ -352,6 +352,11 @@
 .diagram-panel { background: color-mix(in srgb, var(--muonica-surface) 65%, transparent); border: 1px solid var(--muonica-border); border-radius: var(--muonica-radius-lg); }
 .diagram-source { color: var(--muonica-text); background: var(--muonica-bg); }
 .diagram-action { color: var(--muonica-primary); border: 1px solid var(--muonica-border-strong); }
+.diagram-source-toggle { display: inline-flex; align-items: center; gap: .4rem; }
+.diagram-source-toggle svg { width: 1rem; height: 1rem; }
+.diagram-source-slash { display: none; }
+.diagram-source-toggle[aria-pressed="true"] .diagram-source-slash { display: inline; }
+.diagram-source-toggle:disabled { opacity: .55; cursor: default; }
 .diagram-action:hover { color: var(--muonica-text-strong); border-color: var(--muonica-primary); background: color-mix(in srgb, var(--muonica-primary) 8%, transparent); }
 
 @media (max-width: 640px) {
@@ -430,3 +435,7 @@
 .response-headers dt, .response-headers dd { min-width: 0; overflow-wrap: anywhere; }
 .response-headers dt { color: var(--muonica-text-muted); }
 .response-headers-empty { padding: 0 1rem .75rem; }
+
+.diagram-output { overflow-x: auto; text-align: center; }
+.diagram-output svg { max-width: 100%; height: auto; }
+.diagram-status:not(:empty) { padding: .65rem 1.25rem; color: var(--muonica-text); font-size: 13px; }

@@ -864,7 +864,7 @@ const responseChevron = `<svg class="response-chevron w-4 h-4 shrink-0 text-ink-
 
 function responseList(responses, schemas = {}) {
     if (!responses?.length) return "";
-    return `<details class="responses-section section-block">
+    return `<details class="responses-section section-block" open>
         <summary class="section-heading">
             <h2 class="section-title">Responses</h2>
             <span class="flex items-center gap-3"><span class="section-meta">${responses.length} ${responses.length === 1 ? "outcome" : "outcomes"}</span>${responseChevron}</span>
@@ -1045,10 +1045,12 @@ function noticeBlock(block) {
 
 function diagramBlock(block) {
     const renderer = block.attributes?.renderer || "unknown";
+    const isMermaid = renderer === "mermaid";
     return `<section class="section-block diagram-panel" data-diagram="${escapeHtml(renderer)}">
-        <div class="panel-header"><div><h2 class="section-title">Diagram</h2><p class="section-meta mt-1">${escapeHtml(renderer)}</p></div><button data-diagram-render="${escapeHtml(renderer)}" class="diagram-action text-xs font-semibold rounded-md px-3 py-1.5" type="button">Render</button></div>
-        <pre class="diagram-source mono text-[13px] leading-6 px-5 py-4 overflow-x-auto whitespace-pre-wrap">${escapeHtml(block.content)}</pre>
+        <div class="panel-header"><div><h2 class="section-title">Diagram</h2><p class="section-meta mt-1">${escapeHtml(renderer)}</p></div>${isMermaid ? '<button data-diagram-source-toggle class="diagram-action diagram-source-toggle text-xs font-semibold rounded-md px-3 py-1.5" type="button" aria-pressed="false" aria-label="Show source" title="Show source"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 8-4 4 4 4m8-8 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/><path class="diagram-source-slash" d="M4 4l16 16" stroke-linecap="round"/></svg></button>' : ""}<button data-diagram-render="${escapeHtml(renderer)}" class="diagram-action text-xs font-semibold rounded-md px-3 py-1.5${isMermaid ? " hidden" : ""}" type="button">Render</button></div>
         <div class="diagram-output hidden border-t border-ink-800 p-5"></div>
+        <p class="diagram-status" role="status"></p>
+        <pre class="diagram-source mono text-[13px] leading-6 px-5 py-4 overflow-x-auto whitespace-pre-wrap"${isMermaid ? " hidden" : ""}>${escapeHtml(block.content)}</pre>
     </section>`;
 }
 

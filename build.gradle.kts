@@ -14,6 +14,7 @@ spotless {
     }
     javascript {
         target("*/src/**/*.js", "*/src/**/*.mjs")
+        targetExclude("muonica-ui/src/main/resources/META-INF/muonica/vendor/**")
         prettier("3.6.2").config(mapOf("tabWidth" to 4))
     }
 }
