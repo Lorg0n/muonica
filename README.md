@@ -203,6 +203,33 @@ Contributions and improvements are welcome. Before opening a change:
 3. Follow the existing Java and Kotlin Gradle build conventions.
 4. Use a Conventional Commit message, for example `feat(spring): add custom documentation endpoint support`.
 
+## Releasing libraries
+
+Each library has its own version in `gradle.properties`. The `*.coreVersion`,
+`*.openapiVersion`, and `*.uiVersion` properties record the released versions
+of internal dependencies used when publishing. Update these deliberately when
+releasing a dependent module. Normal development uses local project dependencies;
+release checks and publication resolve the pinned dependencies from Maven Central.
+
+Commit and push the version changes, then create an annotated tag for the module:
+
+```bash
+./gradlew releaseModule -Pmodule=muonica-core
+git push origin muonica-core/v0.1.0
+```
+
+The task prints the exact push command for the selected version. Pushing the tag
+starts the Drone release pipeline, which checks the module and publishes it to
+Maven Central. Publish the first versions in dependency order: core and ui, then
+openapi, then spring. Wait for each required dependency to become available on
+Maven Central before releasing a dependent module. Published versions cannot be
+overwritten; use a new version for corrections. For failed or uncertain uploads,
+inspect the deployment in Central Portal before retrying.
+
+Drone must provide repository secrets `gpg_private_key`, `gpg_passphrase`,
+`maven_central_username`, and `maven_central_password`. Release builds require
+the JDK 27 Docker image configured in `.drone.yml`.
+
 ## License
 
 Muonica's code is licensed under the [Apache License, Version 2.0](LICENSE).

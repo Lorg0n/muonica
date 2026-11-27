@@ -1,0 +1,31 @@
+kind: pipeline
+type: docker
+name: release
+
+trigger:
+  event:
+    - tag
+  ref:
+    - refs/tags/muonica-*/v*
+
+steps:
+  - name: check
+    image: eclipse-temurin:27-jdk
+    commands:
+      - MODULE=$(bash scripts/check-release-tag.sh "$DRONE_TAG")
+      - ./gradlew ":$MODULE:check" -PreleaseBuild
+
+  - name: publish
+    image: eclipse-temurin:27-jdk
+    environment:
+      ORG_GRADLE_PROJECT_signingInMemoryKey:
+        from_secret: gpg_private_key
+      ORG_GRADLE_PROJECT_signingInMemoryKeyPassword:
+        from_secret: gpg_passphrase
+      ORG_GRADLE_PROJECT_mavenCentralUsername:
+        from_secret: maven_central_username
+      ORG_GRADLE_PROJECT_mavenCentralPassword:
+        from_secret: maven_central_password
+    commands:
+      - MODULE=$(bash scripts/check-release-tag.sh "$DRONE_TAG")
+      - ./gradlew ":$MODULE:publishAndReleaseToMavenCentral" -PreleaseBuild
