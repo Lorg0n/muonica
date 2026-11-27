@@ -16,12 +16,15 @@ import {
     pathValuesFor,
     renderMarkdown,
     renderShell,
+    requestExamples,
 } from "../../main/resources/META-INF/muonica/js/render.js";
 import {
     documentationStatusLabels,
     documentationStatuses,
 } from "../../main/resources/META-INF/muonica/js/components/common.js";
 import { validateParameters } from "../../main/resources/META-INF/muonica/js/features/request.js";
+
+const withoutHighlighting = (example) => example.replace(/<\/?span[^>]*>/g, "");
 
 test("endpoint groups reveal the current operation and search matches", () => {
     const group = project.groups[0];
@@ -425,7 +428,15 @@ test("renders an endpoint as an article flow", () => {
     assert.match(html, /id="endpoint-url"[^>]*>\/users\/\{id\}</);
     assert.doesNotMatch(html, /Path parameters/);
     assert.match(html, /id="code-curl"/);
-    assert.match(html, /<details class="response-disclosure[^>]*" open>/);
+    assert.match(html, /data-tab="python"[^>]*>Python<\/button>/);
+    assert.match(html, /data-tab="javascript"[^>]*>JavaScript<\/button>/);
+    assert.match(html, /data-tab="java"[^>]*>Java<\/button>/);
+    assert.match(html, /id="response-panel"[^>]* hidden>/);
+    assert.match(html, /<details class="responses-section section-block">/);
+    assert.match(
+        html,
+        /<details class="response-disclosure content-surface overflow-hidden">/,
+    );
 
     const securityIndex = html.indexOf("Authentication");
     const requestIndex = html.indexOf("Request body");
@@ -696,6 +707,161 @@ test("renders configured servers and uses the selected server for curl", () => {
     );
 });
 
+test("shares the server, parameters, authorization placeholders and body across request examples", () => {
+    const endpoint = project.groups[0].endpoints[0];
+    const examples = requestExamples(
+        { ...endpoint, method: "POST" },
+        "application/json",
+        '{"message":"<hello>"}',
+        {
+            "PATH::id": "one/two",
+            "QUERY::includeInactive": "with spaces",
+            "HEADER::X-Request-Id": "req-7",
+            "COOKIE::theme": "red;blue",
+        },
+        project,
+        0,
+        "https://staging.example.com/v1/",
+    );
+    for (const markup of Object.values(examples)) {
+        const example = withoutHighlighting(markup);
+        assert.match(
+            example,
+            /https:\/\/staging\.example\.com\/v1\/users\/one%2Ftwo\?includeInactive=with%20spaces/,
+        );
+        assert.match(example, /Bearer \$MUONICA_BEARERAUTH/);
+        assert.match(example, /X-Request-Id.*req-7/);
+        assert.match(example, /theme.*red%3Bblue/);
+        assert.match(example, /&lt;hello&gt;/);
+    }
+    assert.match(withoutHighlighting(examples.python), /requests\.request\(/);
+    assert.match(examples.javascript, /^\/\/ Run with Node\.js/);
+    assert.match(withoutHighlighting(examples.javascript), /await fetch\(/);
+    assert.match(
+        withoutHighlighting(examples.java),
+        /HttpClient\.newHttpClient\(\)\.send\(/,
+    );
+    for (const [language, keyword] of [
+        ["python", "import"],
+        ["javascript", "await"],
+        ["java", "import"],
+    ]) {
+        assert.ok(
+            examples[language].includes(
+                `<span class="syntax-keyword">${keyword}</span>`,
+            ),
+        );
+        assert.match(
+            examples[language],
+            /<span class="syntax-string">[^\n]*&lt;hello&gt;/,
+        );
+    }
+});
+
+test("resolves server URLs against the documentation base for standalone examples", (testContext) => {
+    const originalDocument = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+    );
+    globalThis.document = {
+        baseURI: "https://example.com/docs/",
+    };
+    testContext.after(() => {
+        if (originalDocument)
+            Object.defineProperty(globalThis, "document", originalDocument);
+        else delete globalThis.document;
+    });
+    const endpoint = { method: "GET", path: "/status" };
+    for (const [serverUrl, expected] of [
+        ["/api/", "https://example.com/api/status"],
+        ["../api", "https://example.com/api/status"],
+        ["api", "https://example.com/docs/api/status"],
+        ["//api.example.com/v1", "https://api.example.com/v1/status"],
+    ]) {
+        const examples = requestExamples(
+            endpoint,
+            "",
+            "",
+            {},
+            {},
+            0,
+            serverUrl,
+        );
+        for (const example of Object.values(examples)) {
+            assert.ok(withoutHighlighting(example).includes(expected));
+        }
+    }
+});
+
+test("generates suitable Java options for restricted HTTP headers", () => {
+    const endpoint = {
+        method: "POST",
+        path: "/status",
+        parameters: [
+            "HOST",
+            "Content-Length",
+            "Expect",
+            "Connection",
+            "X-Custom",
+        ].map((name) => ({ name, location: "HEADER" })),
+    };
+    const { java } = requestExamples(endpoint, "text/plain", "hello", {
+        "HEADER::HOST": "api.example.com",
+        "HEADER::Content-Length": "999",
+        "HEADER::Expect": "100-continue",
+        "HEADER::Connection": "close",
+        "HEADER::X-Custom": "value",
+    });
+    const example = withoutHighlighting(java);
+    assert.match(
+        example,
+        /-Djdk\.httpclient\.allowRestrictedHeaders=host,connection/,
+    );
+    assert.match(
+        example,
+        /\.header\(&quot;HOST&quot;, &quot;api\.example\.com&quot;\)/,
+    );
+    assert.match(
+        example,
+        /\.header\(&quot;X-Custom&quot;, &quot;value&quot;\)/,
+    );
+    assert.match(example, /\.expectContinue\(true\)/);
+    assert.doesNotMatch(
+        example,
+        /\.header\(&quot;(?:Content-Length|Expect)&quot;/i,
+    );
+});
+
+test("identifies JavaScript snippets with cookie authentication as Node.js examples", () => {
+    const endpoint = {
+        method: "GET",
+        path: "/status",
+        securityRequirements: ["session"],
+    };
+    const { javascript } = requestExamples(
+        endpoint,
+        "",
+        "",
+        {},
+        {
+            securitySchemes: [
+                {
+                    name: "session",
+                    type: "API_KEY",
+                    parameterLocation: "COOKIE",
+                    parameterName: "session",
+                },
+            ],
+        },
+    );
+    assert.match(javascript, /^\/\/ Run with Node\.js/);
+    assert.match(javascript, /session=\$MUONICA_SESSION/);
+    assert.doesNotMatch(
+        requestExamples({ ...endpoint, securityRequirements: [] }).javascript,
+        /Run with Node\.js/,
+    );
+});
+
 test("uses a valid UUID placeholder for UUID path parameters", () => {
     const endpoint = {
         path: "/orders/{id}",
@@ -830,6 +996,27 @@ test("renders multipart curl and lets fetch receive FormData without a content t
         curlFor(endpoint, "multipart/form-data", '{"file":"wrong"}'),
         /-d/,
     );
+    const examples = requestExamples(
+        endpoint,
+        "multipart/form-data",
+        '{"file":"wrong"}',
+    );
+    const python = withoutHighlighting(examples.python);
+    const javascript = withoutHighlighting(examples.javascript);
+    const java = withoutHighlighting(examples.java);
+    assert.match(python, /files=\[/);
+    assert.match(python, /\.read_bytes\(\)/);
+    assert.match(
+        python,
+        /mimetypes\.guess_type\(path\.name\)\[0\] or &quot;application\/octet-stream&quot;/,
+    );
+    assert.match(python, /return path\.name, path\.read_bytes\(\), media_type/);
+    assert.match(javascript, /new FormData\(\)/);
+    assert.match(javascript, /new Blob\(\[await readFile\(/);
+    assert.match(java, /BodyPublishers\.ofFile\(Path\.of\(/);
+    assert.match(java, /multipart\/form-data; boundary=/);
+    assert.doesNotMatch(java, /wrong/);
+    assert.doesNotMatch(python + javascript, /Content-Type|wrong/);
     const originalFetch = globalThis.fetch;
     let options;
     try {

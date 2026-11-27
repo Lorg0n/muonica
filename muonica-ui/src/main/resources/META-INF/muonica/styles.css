@@ -378,6 +378,10 @@ button:focus-visible,
 .code-editor { min-height: 220px; tab-size: 2; }
 .code-editor:empty::before { color: var(--muonica-text-subtle); content: '{}'; }
 .code-tab-active { color: white !important; background: var(--muonica-surface-hover); }
+.syntax-string { color: var(--muonica-success); }
+.syntax-keyword { color: #c4b5fd; }
+.syntax-type { color: var(--muonica-info); }
+.syntax-call { color: var(--muonica-warning); }
 .request-parameters { border-bottom: 1px solid var(--muonica-border); }
 .request-parameter-heading, .request-parameter-row { display: grid; grid-template-columns: minmax(180px, .7fr) minmax(0, 1.3fr); gap: 1rem; }
 .request-parameter-heading { padding: .75rem .9rem; color: var(--muonica-text-muted); border-bottom: 1px solid var(--muonica-border); font-size: 11px; font-weight: 750; letter-spacing: .05em; }
@@ -408,9 +412,9 @@ button:focus-visible,
 .response-status-success { color: var(--muonica-success); background: rgba(61, 220, 151, .1); border-color: rgba(61, 220, 151, .35); }
 .response-status-error { color: var(--muonica-danger); background: rgba(248, 113, 113, .1); border-color: rgba(248, 113, 113, .35); }
 .response-chevron { transition: transform .15s ease; }
-.response-disclosure > summary { list-style: none; }
-.response-disclosure > summary::-webkit-details-marker { display: none; }
-.response-disclosure[open] .response-chevron { transform: rotate(180deg); }
+.responses-section > summary, .response-disclosure > summary { cursor: pointer; list-style: none; }
+:is(.responses-section, .response-disclosure) > summary::-webkit-details-marker { display: none; }
+:is(.responses-section, .response-disclosure)[open] > summary .response-chevron { transform: rotate(180deg); }
 .response-disclosure summary:hover { background: var(--muonica-surface-hover); }
 .response-example { border-top: 1px solid var(--muonica-border); }
 

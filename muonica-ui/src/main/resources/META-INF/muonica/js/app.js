@@ -12,7 +12,7 @@ import { renderDiagram } from "./features/diagrams.js";
 import {
     editorText,
     sendRequest,
-    updateCurlPreview,
+    updateRequestExamples,
     validateEditor,
 } from "./features/request.js";
 import {
@@ -363,7 +363,7 @@ function selectServer(url) {
     if (label)
         label.textContent = server?.description || url || "Request server";
     setOverlayOpen("serverMenuOpen", false);
-    updateCurlPreview(root, state);
+    updateRequestExamples(root, state);
 }
 
 function updateSidebarWidth(width) {
@@ -494,7 +494,7 @@ function focusRequestForm() {
         ...panel.querySelectorAll("input, select, textarea"),
     ].find((field) => !field.disabled && field.getClientRects().length);
     const editor = panel.querySelector("#code-json");
-    if (!firstField && editor?.classList.contains("hidden")) {
+    if (!firstField && editor?.hidden) {
         setActiveTab(panel.querySelector('[data-tab="json"]'));
     }
     const target = firstField || editor || panel.querySelector("#send-btn");
@@ -517,33 +517,21 @@ function updateSearch(input) {
 function setActiveTab(button) {
     const tab = button.dataset.tab;
     state.activeTabs.set(state.selectedKey, tab);
-    root.querySelector("#code-json")?.classList.toggle(
-        "hidden",
-        tab !== "json",
-    );
-    root.querySelector("#code-curl")?.classList.toggle(
-        "hidden",
-        tab !== "curl",
-    );
+    root.querySelectorAll("[data-code-language]").forEach((example) => {
+        example.hidden = example.dataset.codeLanguage !== tab;
+    });
     root.querySelectorAll(".code-tab").forEach((tabButton) => {
         const active = tabButton === button;
         tabButton.classList.toggle("code-tab-active", active);
-        tabButton.classList.toggle("bg-ink-800", active);
-        tabButton.classList.toggle("text-white", active);
-        tabButton.classList.toggle("text-ink-400", !active);
+        tabButton.setAttribute("aria-pressed", String(active));
     });
-    if (tab === "curl") updateCurlPreview(root, state);
 }
 
 async function copyFrom(button) {
     const panel = button.closest("[data-code-panel]");
-    const activeTab =
-        state.activeTabs.get(state.selectedKey) ||
-        (panel?.querySelector("#code-json") ? "json" : "curl");
     const text = panel
-        ? (activeTab === "curl"
-              ? panel.querySelector("#code-curl")?.innerText
-              : panel.querySelector("#code-json")?.innerText) || ""
+        ? panel.querySelector("[data-code-language]:not([hidden])")
+              ?.innerText || ""
         : button.dataset.copy || "";
     try {
         await copyText(text);
@@ -559,14 +547,13 @@ root.addEventListener("input", (event) => {
     if (target.matches("#code-json")) {
         state.requestBodies.set(state.selectedKey, editorText(target));
         validateEditor(root);
-        updateCurlPreview(root, state);
+        updateRequestExamples(root, state);
     }
-    if (target.matches("[data-parameter-key]")) updateCurlPreview(root, state);
+    if (target.matches("[data-parameter-key]"))
+        updateRequestExamples(root, state);
 });
 
 root.addEventListener("change", (event) => {
-    if (event.target.matches("[data-multipart-part]"))
-        updateCurlPreview(root, state);
     if (event.target.matches("[data-security-group]")) {
         state.securityGroupIndexes.set(
             state.selectedKey,
@@ -590,7 +577,7 @@ root.addEventListener(
             state.requestBodies.set(state.selectedKey, formatted);
             editor.innerHTML = highlightedJson(formatted);
             root.querySelector("#json-error")?.classList.add("hidden");
-            updateCurlPreview(root, state);
+            updateRequestExamples(root, state);
         } catch {
             // Preserve invalid in-progress JSON.
         }

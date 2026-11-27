@@ -1,10 +1,9 @@
 import { sendEndpointRequest } from "../api.js";
 import {
     escapeHtml,
-    highlightedCurl,
     highlightedJson,
-    curlFor,
     pathValuesFor,
+    requestExamples,
     resolvePath,
 } from "../render.js";
 
@@ -63,11 +62,10 @@ function multipartBody(root) {
     return body;
 }
 
-export function updateCurlPreview(root, state) {
+export function updateRequestExamples(root, state) {
     const endpoint = state.selectedEntry()?.endpoint;
     const editor = root.querySelector("#code-json");
-    const curl = root.querySelector("#code-curl");
-    if (!endpoint || !curl) return;
+    if (!endpoint || !root.querySelector("[data-code-panel]")) return;
     const contentType =
         editor?.dataset.contentType ||
         Object.keys(endpoint.request?.content || {})[0];
@@ -75,21 +73,18 @@ export function updateCurlPreview(root, state) {
         state.securityGroupIndexes?.get(state.selectedKey) ||
         state.securityGroupIndex ||
         0;
-    curl.innerHTML = highlightedCurl(
-        curlFor(
-            endpoint,
-            contentType,
-            contentType === "multipart/form-data"
-                ? ""
-                : editor
-                  ? editorText(editor)
-                  : "",
-            parameterValuesFrom(root, state),
-            state.project,
-            securityGroupIndex,
-            state.serverUrl,
-        ),
+    const examples = requestExamples(
+        endpoint,
+        contentType,
+        editorText(editor),
+        parameterValuesFrom(root, state),
+        state.project,
+        securityGroupIndex,
+        state.serverUrl,
     );
+    for (const [language, markup] of Object.entries(examples)) {
+        root.querySelector(`#code-${language}`).innerHTML = markup;
+    }
 }
 
 export function validateEditor(root) {
@@ -149,6 +144,7 @@ export async function sendRequest(root, state) {
     const headerList = headerDetails.querySelector("dl");
     const original = button.innerHTML;
     const started = performance.now();
+    panel.hidden = false;
     button.disabled = true;
     button.innerHTML =
         '<svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.4" stroke-opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> Sending…';

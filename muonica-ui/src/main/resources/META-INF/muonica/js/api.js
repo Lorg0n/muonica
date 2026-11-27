@@ -179,6 +179,15 @@ export async function loadProject() {
     return response.json();
 }
 
+export function endpointRequestUrl(path, serverUrl) {
+    const baseUrl = String(serverUrl || "")
+        .trim()
+        .replace(/\/+$/, "");
+    return baseUrl
+        ? `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`
+        : path;
+}
+
 export async function sendEndpointRequest(
     method,
     path,
@@ -220,13 +229,7 @@ export async function sendEndpointRequest(
         setCookie(cookie.name, cookie.value),
     );
     try {
-        const baseUrl = String(serverUrl || "")
-            .trim()
-            .replace(/\/+$/, "");
-        const requestUrl = baseUrl
-            ? `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`
-            : path;
-        const response = await fetch(requestUrl, {
+        const response = await fetch(endpointRequestUrl(path, serverUrl), {
             method,
             headers,
             // Bearer and API-key credentials are sent explicitly in request headers.

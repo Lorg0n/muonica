@@ -5,7 +5,7 @@ import {
     methodBadge,
     methodLabel,
 } from "./components/common.js";
-import { parameterKey, securityGroupsFor } from "./api.js";
+import { endpointRequestUrl, parameterKey, securityGroupsFor } from "./api.js";
 import { escapeHtml } from "./lib/html.js";
 import {
     SIDEBAR_WIDTH_MAX,
@@ -226,7 +226,7 @@ function authPlaceholder(scheme) {
     return `$MUONICA_${value || "AUTH_VALUE"}`;
 }
 
-function authCurlValue(scheme) {
+function exampleAuthValue(scheme) {
     const placeholder = authPlaceholder(scheme);
     return String(scheme?.type || "").toUpperCase() === "HTTP" &&
         String(scheme?.scheme || "").toLowerCase() === "bearer"
@@ -236,7 +236,19 @@ function authCurlValue(scheme) {
           : placeholder;
 }
 
-export function curlFor(
+function exampleUrl(path, serverUrl) {
+    const url = endpointRequestUrl(path, serverUrl);
+    const base = globalThis.document?.baseURI || globalThis.location?.href;
+    try {
+        return new URL(url, base).href;
+    } catch {
+        return url.startsWith("//")
+            ? url
+            : endpointRequestUrl(url, "{{baseUrl}}");
+    }
+}
+
+function exampleRequest(
     endpoint,
     contentType,
     body,
@@ -252,16 +264,10 @@ export function curlFor(
     const schemes = Object.fromEntries(
         (project.securitySchemes || []).map((scheme) => [scheme.name, scheme]),
     );
-    const browserOrigin = globalThis.location?.origin;
-    const baseUrl =
-        String(serverUrl || "")
-            .trim()
-            .replace(/\/+$/, "") ||
-        (browserOrigin && browserOrigin !== "null"
-            ? browserOrigin
-            : "{{baseUrl}}");
-    const url = () => `${baseUrl}${path}`;
-    const lines = [`curl -X ${endpoint.method} ${url()}`];
+    const fields = [];
+    const addQuery = (name, value) => {
+        path += `${path.includes("?") ? "&" : "?"}${encodeURIComponent(name)}=${value}`;
+    };
     (endpoint.parameters || []).forEach((parameter) => {
         const value = String(
             parameterValue(parameterValues, parameter) || "",
@@ -269,12 +275,15 @@ export function curlFor(
         if (!value) return;
         const location = String(parameter.location || "").toUpperCase();
         if (location === "QUERY") {
-            path += `${path.includes("?") ? "&" : "?"}${encodeURIComponent(parameter.name)}=${encodeURIComponent(value)}`;
-            lines[0] = `curl -X ${endpoint.method} ${url()}`;
+            addQuery(parameter.name, encodeURIComponent(value));
         } else if (location === "HEADER") {
-            lines.push(`  -H \"${parameter.name}: ${value}\"`);
+            fields.push({ location, name: parameter.name, value });
         } else if (location === "COOKIE") {
-            lines.push(`  -b \"${parameter.name}=${value}\"`);
+            fields.push({
+                location,
+                name: encodeURIComponent(parameter.name),
+                value: encodeURIComponent(value),
+            });
         }
     });
     (securityGroupsFor(endpoint)[securityGroupIndex] || []).forEach((name) => {
@@ -284,31 +293,64 @@ export function curlFor(
         const location = String(
             scheme.parameterLocation || "HEADER",
         ).toUpperCase();
-        const value = authCurlValue(scheme);
+        const value = exampleAuthValue(scheme);
         if (location === "QUERY") {
-            path += `${path.includes("?") ? "&" : "?"}${encodeURIComponent(parameterName)}=${value}`;
-            lines[0] = `curl -X ${endpoint.method} ${url()}`;
-        } else if (location !== "COOKIE") {
-            lines.push(`  -H \"${parameterName}: ${value}\"`);
+            addQuery(parameterName, value);
         } else {
-            lines.push(`  -b \"${parameterName}=${value}\"`);
+            fields.push({
+                location: location === "COOKIE" ? "COOKIE" : "HEADER",
+                name:
+                    location === "COOKIE"
+                        ? encodeURIComponent(parameterName)
+                        : parameterName,
+                value,
+            });
         }
     });
     const multipart = contentType === "multipart/form-data";
     if (contentType && !multipart)
-        lines.push(`  -H \"Content-Type: ${contentType}\"`);
-    if (multipart) {
-        const schema = endpoint.request?.content?.[contentType];
-        Object.entries(schema?.properties || {}).forEach(([name, property]) => {
-            const binary =
-                property?.format === "binary" ||
-                property?.items?.format === "binary";
-            lines.push(
-                `  -F '${name}=${binary ? "@<selected-file>" : "<value>"}'`,
-            );
+        fields.push({
+            location: "HEADER",
+            name: "Content-Type",
+            value: contentType,
         });
+    const parts = Object.entries(
+        multipart
+            ? endpoint.request?.content?.[contentType]?.properties || {}
+            : {},
+    ).map(([name, property]) => ({
+        name,
+        binary:
+            property?.format === "binary" ||
+            property?.items?.format === "binary",
+    }));
+    return {
+        url: exampleUrl(path, serverUrl),
+        method: endpoint.method,
+        fields,
+        parts,
+        multipart,
+        body: multipart ? "" : body,
+    };
+}
+
+export function curlFor(...args) {
+    return curlExample(exampleRequest(...args));
+}
+
+function curlExample({ method, url, fields, parts, body }) {
+    const lines = [`curl -X ${method} ${url}`];
+    for (const { location, name, value } of fields) {
+        lines.push(
+            location === "COOKIE"
+                ? `  -b "${name}=${value}"`
+                : `  -H "${name}: ${value}"`,
+        );
     }
-    if (!multipart && body !== undefined && body !== "") {
+    for (const { name, binary } of parts) {
+        lines.push(`  -F '${name}=${binary ? "@<selected-file>" : "<value>"}'`);
+    }
+    if (body) {
         const indented = body
             .split("\n")
             .map((line) => `  ${line}`)
@@ -320,6 +362,254 @@ export function curlFor(
             index === lines.length - 1 ? line : `${line} \\`,
         )
         .join("\n");
+}
+
+function pythonExample({ method, url, parts, body }, headers, cookies) {
+    const files = parts.map(
+        ({ name, binary }) =>
+            `        (${JSON.stringify(name)}, ${binary ? 'file_part("selected-file")' : '(None, "<value>")'}),`,
+    );
+    const hasFiles = parts.some(({ binary }) => binary);
+    return [
+        ...(hasFiles
+            ? ["import mimetypes", "from pathlib import Path", ""]
+            : []),
+        "import requests",
+        "",
+        ...(hasFiles
+            ? [
+                  "def file_part(filename):",
+                  "    path = Path(filename)",
+                  '    media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"',
+                  "    return path.name, path.read_bytes(), media_type",
+                  "",
+              ]
+            : []),
+        "response = requests.request(",
+        `    ${JSON.stringify(method)},`,
+        `    ${JSON.stringify(url)},`,
+        ...(Object.keys(headers).length
+            ? [`    headers=${JSON.stringify(headers)},`]
+            : []),
+        ...(Object.keys(cookies).length
+            ? [`    cookies=${JSON.stringify(cookies)},`]
+            : []),
+        ...(files.length ? ["    files=[", ...files, "    ],"] : []),
+        ...(body ? [`    data=${JSON.stringify(body)}.encode("utf-8"),`] : []),
+        ")",
+        "print(response.text)",
+    ].join("\n");
+}
+
+function headersWithCookies(headers, cookies) {
+    const cookieHeader = Object.entries(cookies)
+        .map(([name, value]) => `${name}=${value}`)
+        .join("; ");
+    return cookieHeader ? { ...headers, Cookie: cookieHeader } : headers;
+}
+
+function javascriptExample({ method, url, parts, multipart, body }, headers) {
+    const hasFiles = parts.some(({ binary }) => binary);
+    const needsNode =
+        hasFiles ||
+        Object.keys(headers).some((name) => name.toLowerCase() === "cookie");
+    return [
+        ...(needsNode
+            ? ["// Run with Node.js 18+ as an ES module (.mjs).", ""]
+            : []),
+        ...(hasFiles
+            ? ['import { readFile } from "node:fs/promises";', ""]
+            : []),
+        ...(multipart
+            ? [
+                  "const form = new FormData();",
+                  ...parts.map(
+                      ({ name, binary }) =>
+                          `form.append(${JSON.stringify(name)}, ${binary ? 'new Blob([await readFile("selected-file")]), "selected-file"' : '"<value>"'});`,
+                  ),
+                  "",
+              ]
+            : []),
+        `const response = await fetch(${JSON.stringify(url)}, {`,
+        `    method: ${JSON.stringify(method)},`,
+        ...(Object.keys(headers).length
+            ? [`    headers: ${JSON.stringify(headers)},`]
+            : []),
+        ...(multipart
+            ? ["    body: form,"]
+            : body
+              ? [`    body: ${JSON.stringify(body)},`]
+              : []),
+        "});",
+        "console.log(await response.text());",
+    ].join("\n");
+}
+
+function javaMultipartBody(parts) {
+    const publishers = parts.flatMap(({ name, binary }) => {
+        const escapedName = name
+            .replaceAll("\r", "%0D")
+            .replaceAll("\n", "%0A")
+            .replaceAll('"', "%22");
+        const disposition = `\r\nContent-Disposition: form-data; name="${escapedName}"`;
+        if (!binary) {
+            return [
+                `            BodyPublishers.ofString("--" + boundary + ${JSON.stringify(`${disposition}\r\n\r\n<value>\r\n`)}),`,
+            ];
+        }
+        const fileHeaders = `${disposition}; filename="selected-file"\r\nContent-Type: application/octet-stream\r\n\r\n`;
+        return [
+            `            BodyPublishers.ofString("--" + boundary + ${JSON.stringify(fileHeaders)}),`,
+            '            BodyPublishers.ofFile(Path.of("selected-file")),',
+            '            BodyPublishers.ofString("\\r\\n"),',
+        ];
+    });
+    return [
+        "        var boundary = UUID.randomUUID().toString();",
+        "        var body = BodyPublishers.concat(",
+        ...publishers,
+        '            BodyPublishers.ofString("--" + boundary + "--\\r\\n")',
+        "        );",
+        "",
+    ];
+}
+
+const javaRestrictedHeaders = new Set([
+    "connection",
+    "expect",
+    "host",
+    "upgrade",
+]);
+
+function javaExample({ method, url, parts, multipart, body }, headers) {
+    const bodyPublisher = multipart
+        ? "body"
+        : body
+          ? `BodyPublishers.ofString(${JSON.stringify(body)})`
+          : "BodyPublishers.noBody()";
+    const headerEntries = Object.entries(headers);
+    const headerName = ([name]) => name.toLowerCase();
+    const automaticLength = headerEntries.some(
+        (header) => headerName(header) === "content-length",
+    );
+    const expectContinue = headerEntries.some(
+        (header) =>
+            headerName(header) === "expect" &&
+            header[1].toLowerCase() === "100-continue",
+    );
+    const explicitHeaders = headerEntries.filter((header) => {
+        const name = headerName(header);
+        return (
+            name !== "content-length" && !(name === "expect" && expectContinue)
+        );
+    });
+    const restricted = [
+        ...new Set(
+            explicitHeaders
+                .map(headerName)
+                .filter((name) => javaRestrictedHeaders.has(name)),
+        ),
+    ];
+    return [
+        ...(restricted.length
+            ? [
+                  `// Run with: java -Djdk.httpclient.allowRestrictedHeaders=${restricted.join(",")} RequestExample.java`,
+                  "",
+              ]
+            : []),
+        "import java.net.URI;",
+        "import java.net.http.HttpClient;",
+        "import java.net.http.HttpRequest;",
+        "import java.net.http.HttpRequest.BodyPublishers;",
+        "import java.net.http.HttpResponse.BodyHandlers;",
+        ...(parts.some(({ binary }) => binary)
+            ? ["import java.nio.file.Path;"]
+            : []),
+        ...(multipart ? ["import java.util.UUID;"] : []),
+        "",
+        "public class RequestExample {",
+        "    public static void main(String[] args) throws Exception {",
+        ...(multipart ? javaMultipartBody(parts) : []),
+        ...(automaticLength
+            ? ["        // HttpClient calculates Content-Length from the body."]
+            : []),
+        `        var request = HttpRequest.newBuilder(URI.create(${JSON.stringify(url)}))`,
+        ...(expectContinue ? ["            .expectContinue(true)"] : []),
+        ...explicitHeaders.map(
+            ([name, value]) =>
+                `            .header(${JSON.stringify(name)}, ${JSON.stringify(value)})`,
+        ),
+        ...(multipart
+            ? [
+                  '            .header("Content-Type", "multipart/form-data; boundary=" + boundary)',
+              ]
+            : []),
+        `            .method(${JSON.stringify(method)}, ${bodyPublisher})`,
+        "            .build();",
+        "",
+        "        var response = HttpClient.newHttpClient().send(request, BodyHandlers.ofString());",
+        "        System.out.println(response.body());",
+        "    }",
+        "}",
+    ].join("\n");
+}
+
+const exampleKeywords = {
+    python: new Set(["def", "from", "import", "None", "or", "return"]),
+    javascript: new Set(["import", "from", "const", "new", "await"]),
+    java: new Set([
+        "import",
+        "public",
+        "class",
+        "static",
+        "void",
+        "throws",
+        "var",
+    ]),
+};
+
+function highlightedExample(code, language) {
+    // Generated examples use double-quoted strings. Match those before identifiers.
+    return code
+        .split(/("(?:\\[\s\S]|[^"\\])*"|\/\/[^\n]*|[A-Za-z_$][\w$]*)/g)
+        .map((part, index, parts) => {
+            const escaped = escapeHtml(part);
+            if (index % 2 === 0 || part.startsWith("//")) return escaped;
+            let kind;
+            if (part.startsWith('"')) kind = "string";
+            else if (exampleKeywords[language].has(part)) kind = "keyword";
+            else if (/^[A-Z]/.test(part)) kind = "type";
+            else if (parts[index + 1]?.startsWith("(")) kind = "call";
+            return kind
+                ? `<span class="syntax-${kind}">${escaped}</span>`
+                : escaped;
+        })
+        .join("");
+}
+
+export function requestExamples(...args) {
+    const request = exampleRequest(...args);
+    const valuesAt = (type) =>
+        Object.fromEntries(
+            request.fields
+                .filter(({ location }) => location === type)
+                .map(({ name, value }) => [name, value]),
+        );
+    const headers = valuesAt("HEADER");
+    const cookies = valuesAt("COOKIE");
+    const requestHeaders = headersWithCookies(headers, cookies);
+    return {
+        curl: highlightedCurl(curlExample(request)),
+        python: highlightedExample(
+            pythonExample(request, headers, cookies),
+            "python",
+        ),
+        javascript: highlightedExample(
+            javascriptExample(request, requestHeaders),
+            "javascript",
+        ),
+        java: highlightedExample(javaExample(request, requestHeaders), "java"),
+    };
 }
 
 export function highlightedJson(code) {
@@ -462,7 +752,7 @@ function codePanel(endpoint, project, state = {}) {
         ? JSON.stringify(exampleForSchema(schema, project.schemas), null, 2)
         : "";
     const code = state.requestBody ?? defaultCode;
-    const curl = curlFor(
+    const examples = requestExamples(
         endpoint,
         contentType,
         multipart ? "" : code,
@@ -474,7 +764,16 @@ function codePanel(endpoint, project, state = {}) {
     const hasBody = content.length > 0;
     const securityGroups = securityGroupsFor(endpoint);
     const protectedEndpoint = securityGroups.length > 0;
-    const activeTab = state.activeTab === "curl" || !hasBody ? "curl" : "json";
+    const tabs = {
+        ...(hasBody && !multipart ? { json: "JSON" } : {}),
+        curl: "cURL",
+        python: "Python",
+        javascript: "JavaScript",
+        java: "Java",
+    };
+    const activeTab = Object.hasOwn(tabs, state.activeTab)
+        ? state.activeTab
+        : Object.keys(tabs)[0];
     const description =
         endpoint.request?.description ||
         (hasBody
@@ -490,9 +789,13 @@ function codePanel(endpoint, project, state = {}) {
         <div class="request-panel content-surface">
             ${parameterInputs(endpoint, state.parameterValues || {}, state.optionalParametersOpen)}
             <div class="panel-header">
-                <div class="flex items-center gap-1">
-                    ${hasBody && !multipart ? `<button class="code-tab text-xs font-semibold px-3 py-1.5 rounded-md ${activeTab === "json" ? "code-tab-active" : "text-ink-400 hover:text-white hover:bg-ink-800"}" data-tab="json" type="button">JSON</button>` : ""}
-                    <button class="code-tab text-xs font-semibold px-3 py-1.5 rounded-md ${activeTab === "curl" ? "code-tab-active" : "text-ink-400 hover:text-white hover:bg-ink-800"}" data-tab="curl" type="button">cURL</button>
+                <div class="flex flex-wrap items-center gap-1">
+                    ${Object.entries(tabs)
+                        .map(
+                            ([tab, label]) =>
+                                `<button class="code-tab text-xs font-semibold px-3 py-1.5 rounded-md text-ink-400 hover:text-white hover:bg-ink-800${activeTab === tab ? " code-tab-active" : ""}" data-tab="${tab}" aria-pressed="${activeTab === tab}" aria-controls="code-${tab}" type="button">${label}</button>`,
+                        )
+                        .join("")}
                 </div>
                 <div class="flex items-center gap-2">
                     <span id="json-error" class="hidden text-[11px] font-medium text-brand" role="alert"></span>
@@ -517,8 +820,13 @@ function codePanel(endpoint, project, state = {}) {
                               .join("")}</div>`
                         : ""
                 }
-                ${hasBody && !multipart ? `<pre id="code-json" role="textbox" aria-label="Request JSON" aria-multiline="true" contenteditable="true" spellcheck="false" data-content-type="${escapeHtml(contentType)}" class="${activeTab === "json" ? "" : "hidden "}code-editor mono text-[13px] leading-6 text-ink-200 px-4 py-4 outline-none whitespace-pre focus:bg-ink-850/40">${highlightedJson(code)}</pre>` : ""}
-                <pre id="code-curl" class="${activeTab === "curl" ? "" : "hidden "}code-curl mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre-wrap">${highlightedCurl(curl)}</pre>
+                ${hasBody && !multipart ? `<pre id="code-json" data-code-language="json" role="textbox" aria-label="Request JSON" aria-multiline="true" contenteditable="true" spellcheck="false" data-content-type="${escapeHtml(contentType)}" class="code-editor mono text-[13px] leading-6 text-ink-200 px-4 py-4 outline-none whitespace-pre focus:bg-ink-850/40"${activeTab === "json" ? "" : " hidden"}>${highlightedJson(code)}</pre>` : ""}
+                ${Object.entries(examples)
+                    .map(
+                        ([language, markup]) =>
+                            `<pre id="code-${language}" data-code-language="${language}" class="mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre-wrap"${activeTab === language ? "" : " hidden"}>${markup}</pre>`,
+                    )
+                    .join("")}
             </div>
             <div class="panel-footer">
                 <span class="text-[11px] text-ink-500">${protectedEndpoint ? "Saved authorization is applied automatically." : "Requests are sent to this API."}</span>
@@ -529,7 +837,7 @@ function codePanel(endpoint, project, state = {}) {
             </div>
         </div>
 
-        <div id="response-panel" class="response-panel content-surface mt-5">
+        <div id="response-panel" class="response-panel content-surface mt-5" hidden>
             <div class="panel-header">
                 <div class="flex items-center gap-3" role="status">
                     <span class="text-xs font-semibold text-ink-400">Live response</span>
@@ -544,43 +852,47 @@ function codePanel(endpoint, project, state = {}) {
                 <dl></dl>
             </details>
             <div class="overflow-x-auto code-scrollbar">
-                <pre id="response-body" class="mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre"><span class="text-ink-500">Send a request to see its response.</span></pre>
+                <pre id="response-body" class="mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre"></pre>
             </div>
         </div>
     </div>`;
 }
 
+const responseChevron = `<svg class="response-chevron w-4 h-4 shrink-0 text-ink-500" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
 function responseList(responses, schemas = {}) {
     if (!responses?.length) return "";
-    const firstSuccess = responses.findIndex((response) =>
-        /^2/.test(response.statusCode || ""),
-    );
-    return `<section class="section-block"><div class="section-heading"><h2 class="section-title">Responses</h2><span class="section-meta">${responses.length} ${responses.length === 1 ? "outcome" : "outcomes"}</span></div><div class="space-y-3">${responses
-        .map((response, index) => {
-            const success = /^2/.test(response.statusCode || "");
-            const schema = Object.values(response.content || {})[0];
-            const example = schema
-                ? JSON.stringify(
-                      responseExampleForSchema(schema, schemas),
-                      null,
-                      2,
-                  )
-                : null;
-            const responseHeader = `<div class="flex flex-1 min-w-0 gap-4 items-center p-4">
+    return `<details class="responses-section section-block">
+        <summary class="section-heading">
+            <h2 class="section-title">Responses</h2>
+            <span class="flex items-center gap-3"><span class="section-meta">${responses.length} ${responses.length === 1 ? "outcome" : "outcomes"}</span>${responseChevron}</span>
+        </summary>
+        <div class="space-y-3">${responses
+            .map((response) => {
+                const success = /^2/.test(response.statusCode || "");
+                const schema = Object.values(response.content || {})[0];
+                const example = schema
+                    ? JSON.stringify(
+                          responseExampleForSchema(schema, schemas),
+                          null,
+                          2,
+                      )
+                    : null;
+                const responseHeader = `<div class="flex flex-1 min-w-0 gap-4 items-center p-4">
                 <span class="mono font-bold ${success ? "text-mint bg-mint/5" : "text-brand bg-brand/5"} px-2 py-1 rounded text-sm shrink-0">${escapeHtml(response.statusCode || "—")}</span>
                 <span class="text-sm text-ink-300">${escapeHtml(response.description || "Response")}</span>
             </div>`;
-            return example
-                ? `<details class="response-disclosure content-surface overflow-hidden" ${index === firstSuccess ? "open" : ""}>
+                return example
+                    ? `<details class="response-disclosure content-surface overflow-hidden">
             <summary class="flex items-center cursor-pointer hover:bg-ink-850/50 transition-colors">
                 ${responseHeader}
-                <svg class="response-chevron w-4 h-4 ml-auto mr-4 shrink-0 text-ink-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="ml-auto mr-4">${responseChevron}</span>
             </summary>
             <pre class="response-example mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre overflow-x-auto">${highlightedJson(example)}</pre>
         </details>`
-                : `<div class="content-surface overflow-hidden">${responseHeader}</div>`;
-        })
-        .join("")}</div></section>`;
+                    : `<div class="content-surface overflow-hidden">${responseHeader}</div>`;
+            })
+            .join("")}</div></details>`;
 }
 
 function markdownInline(value) {
