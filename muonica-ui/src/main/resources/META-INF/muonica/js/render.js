@@ -614,7 +614,10 @@ export function highlightedJson(code) {
             /(&quot;[^&]+&quot;)(?=:)/g,
             '<span class="syntax-type">$1</span>',
         )
-        .replace(/: (&quot;.*?&quot;)/g, ': <span class="syntax-string">$1</span>')
+        .replace(
+            /: (&quot;.*?&quot;)/g,
+            ': <span class="syntax-string">$1</span>',
+        )
         .replace(
             /: (-?\d+(?:\.\d+)?|true|false|null)([,}]?)/g,
             ': <span class="syntax-keyword">$1</span>$2',
@@ -625,7 +628,10 @@ export function highlightedCurl(code) {
     return escapeHtml(code)
         .replace(/^(curl)/, '<span class="syntax-type">$1</span>')
         .replace(/(-X|-H|-d)(?=\s)/g, '<span class="syntax-keyword">$1</span>')
-        .replace(/(https?:\/\/[^\s\\]+)/g, '<span class="syntax-string">$1</span>');
+        .replace(
+            /(https?:\/\/[^\s\\]+)/g,
+            '<span class="syntax-string">$1</span>',
+        );
 }
 
 export function exampleForSchema(schema, schemas = {}, depth = 0) {
@@ -1268,7 +1274,10 @@ export function renderShell(
         endpoint?.description ||
         selected?.group.description ||
         project.description;
-    const requestRequirements = requestAuthorizationRequirements(endpoint, state);
+    const requestRequirements = requestAuthorizationRequirements(
+        endpoint,
+        state,
+    );
     const endpointPath = endpoint?.path || "";
 
     const schemes = project.securitySchemes || [];
@@ -1357,10 +1366,14 @@ export function renderShell(
                             <code id="endpoint-url" class="endpoint-path mono text-[13px] text-ink-200 px-2 py-1.5 flex-1">${escapeHtml(endpointPath)}</code>
                             <button class="copy-code shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" data-copy="${escapeHtml(endpointPath)}" aria-label="Copy endpoint path" type="button">${copyIcon}</button>
                         </div>
-                        ${requestRequirements === null ? "" : `<button class="try-request-button secondary-button inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-semibold leading-4 transition-colors motion-reduce:transition-none" data-try-request type="button"${requestRequirements ? ' aria-describedby="try-request-auth"' : ""}>
+                        ${
+                            requestRequirements === null
+                                ? ""
+                                : `<button class="try-request-button secondary-button inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-semibold leading-4 transition-colors motion-reduce:transition-none" data-try-request type="button"${requestRequirements ? ' aria-describedby="try-request-auth"' : ""}>
                             Try request
                             <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-5-5 5 5 5-5"/></svg>
-                        </button>`}
+                        </button>`
+                        }
                     </div>
                     ${requestRequirements ? `<p id="try-request-auth" class="try-request-auth">Requires ${requestRequirements}</p>` : ""}
                 </div>

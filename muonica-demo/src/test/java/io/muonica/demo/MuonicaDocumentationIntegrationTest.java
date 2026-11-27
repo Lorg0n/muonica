@@ -184,8 +184,7 @@ class MuonicaDocumentationIntegrationTest {
                 .andExpect(redirectedUrl("/docs/"));
         mockMvc.perform(get("/docs/"))
                 .andExpect(status().isOk())
-                .andExpect(
-                        content().string(org.hamcrest.Matchers.containsString("./tailwind.css")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("./tailwind.css")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("./js/app.js")));
         mockMvc.perform(get("/docs/getting-started"))
                 .andExpect(status().isOk())
