@@ -79,50 +79,12 @@ button:focus-visible,
 
 .docs-search-input { direction: ltr; text-align: left; unicode-bidi: isolate; }
 
-.sidebar-method {
-    margin-top: 4px;
-    min-width: 2.2rem;
-    font-size: 11px;
-    line-height: 1;
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 600;
-    letter-spacing: .03em;
-    text-align: left;
-    flex-shrink: 0;
+.method-label {
+    flex: none;
+    font: 600 11px/16px 'JetBrains Mono', monospace;
+    white-space: nowrap;
 }
-
-.sidebar-method-path-only { margin-top: 0; }
-
-.sidebar-endpoint-path {
-    margin-top: 3px;
-    color: var(--muonica-text-muted);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.35;
-}
-
-.sidebar-endpoint-title {
-    color: inherit;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 14px;
-    font-weight: inherit;
-    line-height: 1.45;
-}
-
-.sidebar-endpoint-details {
-    display: grid;
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr);
-}
-.sidebar-endpoint-meta { grid-column: 1; min-width: 0; }
-.sidebar-endpoint-summary,
-.sidebar-endpoint-meta > .sidebar-endpoint-title { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-endpoint-details > .sidebar-endpoint-path { grid-column: 1 / -1; }
-.sidebar-endpoint-details > .docs-badges-compact { grid-column: 1 / -1; grid-row: 3; margin-top: .35rem; }
-
-.endpoint-link[aria-current="page"] .sidebar-endpoint-path { color: var(--muonica-text); }
-
+.endpoint-line .method-label { padding-inline-start: .5rem; }
 .text-method-get { color: var(--muonica-success); }
 .text-method-post { color: #7dd3fc; }
 .text-method-put { color: var(--muonica-warning); }
@@ -221,54 +183,33 @@ button:focus-visible,
 .method-delete { color: var(--muonica-danger); background: rgba(248, 113, 113, .1); }
 .method-api { color: var(--muonica-text); background: var(--muonica-surface-hover); }
 
-.docs-badges {
+.docs-statuses {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: .45rem;
+    gap: .25rem .65rem;
     margin: -.15rem 0 1.5rem;
-}
-
-.docs-badge {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    border: 1px solid currentColor;
-    border-radius: var(--muonica-radius-sm);
-    padding: 4px 7px;
-    background: rgba(255, 255, 255, .025);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .08em;
-    line-height: 1;
+    font: 600 11px/16px 'JetBrains Mono', monospace;
+    overflow-wrap: anywhere;
     text-transform: uppercase;
 }
 
-.docs-badges-compact {
-    display: flex;
-    min-width: 0;
-    max-width: 100%;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: .3rem;
+.docs-statuses-compact {
+    display: block;
+    flex: 0 0 auto;
+    max-width: 50%;
     margin: 0;
+    overflow: hidden;
+    color: var(--muonica-text-muted);
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.docs-badges-compact .docs-badge {
-    min-width: 0;
-    max-width: 100%;
-    min-height: 18px;
-    padding: 3px 5px;
-    font-size: 8px;
-    letter-spacing: .06em;
-    overflow-wrap: anywhere;
-}
-.docs-badge-admin { color: var(--muonica-brand); background: rgba(255, 75, 62, .07); }
-.docs-badge-beta { color: var(--muonica-info); background: rgba(125, 211, 252, .07); }
-.docs-badge-deprecated { color: var(--muonica-warning); background: rgba(251, 191, 36, .07); }
-.docs-badge-internal { color: #a78bfa; background: rgba(167, 139, 250, .07); }
-.docs-badge-neutral { color: var(--muonica-text-muted); background: rgba(151, 151, 160, .06); }
+.docs-status-admin { color: var(--muonica-brand); }
+.docs-status-beta { color: var(--muonica-info); }
+.docs-status-deprecated { color: var(--muonica-warning); }
+.docs-status-internal { color: #a78bfa; }
+.docs-status-neutral { color: var(--muonica-text-muted); }
 
 .section-block { margin-top: 3rem; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }

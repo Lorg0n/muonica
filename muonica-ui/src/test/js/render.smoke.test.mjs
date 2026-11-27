@@ -17,7 +17,10 @@ import {
     renderMarkdown,
     renderShell,
 } from "../../main/resources/META-INF/muonica/js/render.js";
-import { documentationBadges } from "../../main/resources/META-INF/muonica/js/components/common.js";
+import {
+    documentationStatusLabels,
+    documentationStatuses,
+} from "../../main/resources/META-INF/muonica/js/components/common.js";
 import { validateParameters } from "../../main/resources/META-INF/muonica/js/features/request.js";
 
 test("endpoint groups reveal the current operation and search matches", () => {
@@ -234,8 +237,8 @@ test("renders markdown as editorial content", () => {
     assert.match(html, /data-language="json"/);
 });
 
-test("renders badges as styled, escaped metadata", () => {
-    const full = documentationBadges([
+test("renders statuses as styled, escaped text", () => {
+    const labels = documentationStatusLabels([
         "ADMIN",
         "beta",
         "custom <tag>",
@@ -243,48 +246,77 @@ test("renders badges as styled, escaped metadata", () => {
         "ADMIN!",
         "",
     ]);
+    const full = documentationStatuses(labels);
     assert.match(
         full,
-        /class="docs-badges" role="list" aria-label="Endpoint badges"/,
+        /class="docs-statuses" role="list" aria-label="Endpoint statuses"/,
     );
     assert.match(
         full,
-        /class="docs-badge docs-badge-admin" role="listitem">ADMIN<\/span>/,
+        /class="docs-status docs-status-admin" role="listitem">ADMIN<\/span>/,
     );
     assert.match(
         full,
-        /class="docs-badge docs-badge-beta" role="listitem">beta<\/span>/,
+        /class="docs-status docs-status-beta" role="listitem">beta<\/span>/,
     );
     assert.match(
         full,
-        /class="docs-badge docs-badge-neutral" role="listitem">custom &lt;tag&gt;<\/span>/,
+        /class="docs-status docs-status-neutral" role="listitem">custom &lt;tag&gt;<\/span>/,
     );
     assert.match(
         full,
-        /class="docs-badge docs-badge-neutral" role="listitem">ADMIN!<\/span>/,
+        /class="docs-status docs-status-neutral" role="listitem">ADMIN!<\/span>/,
     );
-    assert.equal((full.match(/docs-badge-admin/g) || []).length, 1);
-    assert.equal(documentationBadges([" ", null]), "");
-
-    const compact = documentationBadges(["DEPRECATED"], true);
-    assert.match(compact, /class="docs-badges docs-badges-compact"/);
-    assert.match(compact, /docs-badge-deprecated/);
+    assert.equal((full.match(/docs-status-admin/g) || []).length, 1);
+    assert.equal(
+        documentationStatuses(documentationStatusLabels([" ", null])),
+        "",
+    );
 });
 
-test("renders sidebar badges that can switch between inline and stacked layouts", () => {
-    const html = renderShell(project, undefined, "");
-    const endpointMarkup = html.match(
-        /<button class="endpoint-link[^>]*data-endpoint="0:0"[\s\S]*?<\/button>/,
-    )?.[0];
+test("renders compact endpoint rows with full methods and escaped tooltips", () => {
+    const endpoints = [
+        {
+            method: "patch",
+            path: '/orders/<id>&"detail"',
+            summary: 'Update "order"',
+            badges: ["DEPRECATED", "BETA", "custom <tag>"],
+        },
+        { method: "DELETE", path: "/orders/{id}" },
+        { method: "OPTIONS", path: "/orders" },
+    ];
+    const fixture = { groups: [{ name: "Orders", endpoints }] };
+    const rows = (html) =>
+        html.match(/<button class="endpoint-link[^>]*>[\s\S]*?<\/button>/g);
+    const [patch, remove, options] = rows(renderShell(fixture, undefined, ""));
 
-    assert.ok(endpointMarkup);
+    assert.match(patch, /class="method-label text-method-patch">PATCH<\/span>/);
     assert.match(
-        endpointMarkup,
-        /sidebar-endpoint-details min-w-0 flex-1" data-sidebar-endpoint-details/,
+        patch,
+        /title="Update &quot;order&quot;\nPATCH \/orders\/&lt;id&gt;&amp;&quot;detail&quot;\nDEPRECATED\nBETA\ncustom &lt;tag&gt;"/,
     );
     assert.match(
-        endpointMarkup,
-        /sidebar-endpoint-summary" data-sidebar-endpoint-label>Get user<\/span><\/span><code class="sidebar-endpoint-path block truncate">\/users\/\{id\}<\/code><span class="docs-badges docs-badges-compact"/,
+        patch,
+        /class="sidebar-endpoint-path">\/orders\/&lt;id&gt;&amp;&quot;detail&quot;<\/code>/,
+    );
+    assert.match(
+        patch,
+        /docs-statuses-compact.*docs-status-deprecated.*docs-status-beta.*docs-status-neutral/,
+    );
+    assert.doesNotMatch(patch, />Update /);
+    assert.match(remove, /title="DELETE \/orders\/\{id\}"/);
+    assert.match(
+        remove,
+        /class="method-label text-method-delete">DELETE<\/span>/,
+    );
+    assert.doesNotMatch(remove, /docs-statuses/);
+    assert.match(
+        options,
+        /class="method-label text-method-api">OPTIONS<\/span>/,
+    );
+    assert.equal(
+        rows(renderShell(fixture, undefined, 'update "order"', true)).length,
+        2,
     );
 });
 
@@ -313,12 +345,15 @@ test("renders an endpoint as an article flow", () => {
     );
     assert.doesNotMatch(html, /class="brand-logo"/);
     assert.match(html, />muonica<\/span>/);
-    assert.match(html, /class="method-badge[^>]*method-get/);
+    assert.match(
+        html,
+        /class="endpoint-line"[^>]*>\s*<span class="method-label text-method-get">GET<\/span>/,
+    );
     assert.match(html, /<h1 class="endpoint-title[^>]*>Get user<\/h1>/);
-    assert.match(html, /class="docs-badge docs-badge-admin"/);
-    assert.match(html, /class="docs-badge docs-badge-beta"/);
+    assert.match(html, /class="docs-status docs-status-admin"/);
+    assert.match(html, /class="docs-status docs-status-beta"/);
     assert.match(html, /custom &lt;tag&gt;/);
-    assert.match(html, /class="docs-badges docs-badges-compact"/);
+    assert.match(html, /class="docs-statuses docs-statuses-compact"/);
     assert.match(html, /class="notice-block notice-warning"/);
     assert.doesNotMatch(html, /class="parameter-row"/);
     assert.doesNotMatch(html, /<table/);
@@ -419,10 +454,7 @@ test("renders authored pages and endpoint reference actions", () => {
         html,
         /class="documentation-page-link[^>]*data-documentation-page="0"[^>]*aria-current="page"/,
     );
-    assert.match(
-        html,
-        /class="endpoint-link w-full text-left items-start -mx-3 px-3 py-2/,
-    );
+    assert.match(html, /class="endpoint-link[^>]*data-endpoint="0:0"/);
     assert.match(html, /<h1 class="endpoint-title[^>]*>Getting started<\/h1>/);
     assert.match(
         html,

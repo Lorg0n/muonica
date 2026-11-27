@@ -9,10 +9,10 @@ const methodStyles = {
 };
 
 const badgeStyles = {
-    ADMIN: "docs-badge-admin",
-    BETA: "docs-badge-beta",
-    DEPRECATED: "docs-badge-deprecated",
-    INTERNAL: "docs-badge-internal",
+    ADMIN: "docs-status-admin",
+    BETA: "docs-status-beta",
+    DEPRECATED: "docs-status-deprecated",
+    INTERNAL: "docs-status-internal",
 };
 
 export const copyIcon =
@@ -28,7 +28,13 @@ function badgeKey(value) {
     return value.toUpperCase();
 }
 
-export function documentationBadges(badges = [], compact = false) {
+export function methodLabel(method) {
+    const value = (method || "API").toUpperCase();
+    const style = methodStyles[value] || "method-api";
+    return `<span class="method-label text-${style}">${escapeHtml(value)}</span>`;
+}
+
+export function documentationStatusLabels(badges) {
     const values = [];
     for (const badge of Array.isArray(badges) ? badges : []) {
         const value = String(badge ?? "").trim();
@@ -40,14 +46,15 @@ export function documentationBadges(badges = [], compact = false) {
         )
             values.push(value);
     }
-    if (!values.length) return "";
-    const classes = ["docs-badges", compact ? "docs-badges-compact" : ""]
-        .filter(Boolean)
-        .join(" ");
-    return `<span class="${classes}" role="list" aria-label="Endpoint badges">${values
+    return values;
+}
+
+export function documentationStatuses(labels, compact = false) {
+    if (!labels.length) return "";
+    return `<span class="docs-statuses${compact ? " docs-statuses-compact" : ""}" role="list" aria-label="Endpoint statuses">${labels
         .map((value) => {
-            const style = badgeStyles[badgeKey(value)] || "docs-badge-neutral";
-            return `<span class="docs-badge ${style}" role="listitem">${escapeHtml(value)}</span>`;
+            const style = badgeStyles[badgeKey(value)] || "docs-status-neutral";
+            return `<span class="docs-status ${style}" role="listitem">${escapeHtml(value)}</span>`;
         })
-        .join("")}</span>`;
+        .join(" ")}</span>`;
 }

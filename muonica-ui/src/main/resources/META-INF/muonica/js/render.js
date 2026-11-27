@@ -1,7 +1,9 @@
 import {
     copyIcon,
-    documentationBadges,
+    documentationStatusLabels,
+    documentationStatuses,
     methodBadge,
+    methodLabel,
 } from "./components/common.js";
 import { parameterKey, securityGroupsFor } from "./api.js";
 import { escapeHtml } from "./lib/html.js";
@@ -1030,10 +1032,10 @@ export function renderShell(
                 <div class="endpoint-hero">
                     <p class="eyebrow mb-3">${escapeHtml(selected.group.name || "API documentation")}</p>
                     <h1 class="endpoint-title text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">${escapeHtml(title)}</h1>
-                    ${documentationBadges(endpoint.badges)}
+                    ${documentationStatuses(documentationStatusLabels(endpoint.badges))}
                     ${description ? `<p class="endpoint-description text-[15px] text-ink-300 leading-7 mb-7">${escapeHtml(description)}</p>` : ""}
                     <div class="endpoint-line" aria-label="API endpoint">
-                        ${methodBadge(endpoint.method)}
+                        ${methodLabel(endpoint.method)}
                         <code id="endpoint-url" class="endpoint-path mono text-[13px] text-ink-200 px-2 py-1.5 flex-1">${escapeHtml(endpointPath)}</code>
                         <button class="copy-code shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" data-copy="${escapeHtml(endpointPath)}" aria-label="Copy endpoint path" type="button">${copyIcon}</button>
                     </div>
@@ -1119,20 +1121,20 @@ function renderNavigation(
                 const key = `${groupIndex}:${group.endpoints.indexOf(endpoint)}`;
                 const selected = key === selectedKey;
                 const method = (endpoint.method || "API").toUpperCase();
-                let shortMethod = method;
-                if (method === "DELETE") shortMethod = "DEL";
-                if (method === "PATCH") shortMethod = "PAT";
-                if (method === "OPTIONS") shortMethod = "OPT";
+                const labels = documentationStatusLabels(endpoint.badges);
+                const tooltip = [
+                    endpoint.summary,
+                    `${method} ${endpoint.path}`,
+                    ...labels,
+                ]
+                    .filter(Boolean)
+                    .join("\n");
 
-                const hasSummary = Boolean(endpoint.summary);
-                return `<button class="endpoint-link w-full text-left ${hasSummary ? "items-start" : "items-baseline"} -mx-3 px-3 py-2 rounded-lg transition-colors ${selected ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-endpoint="${key}" ${selected ? 'aria-current="page"' : ""} type="button">
-                <span class="sidebar-method ${hasSummary ? "" : "sidebar-method-path-only"} text-method-${method.toLowerCase()}">${escapeHtml(shortMethod)}</span>
-                <span class="sidebar-endpoint-details min-w-0 flex-1" data-sidebar-endpoint-details>
-                    ${
-                        hasSummary
-                            ? `<span class="sidebar-endpoint-meta"><span class="sidebar-endpoint-summary" data-sidebar-endpoint-label>${escapeHtml(endpoint.summary)}</span></span><code class="sidebar-endpoint-path block truncate">${escapeHtml(endpoint.path)}</code>${documentationBadges(endpoint.badges, true)}`
-                            : `<span class="sidebar-endpoint-meta"><code class="sidebar-endpoint-title" data-sidebar-endpoint-label>${escapeHtml(endpoint.path)}</code></span>${documentationBadges(endpoint.badges, true)}`
-                    }
+                return `<button class="endpoint-link w-full text-left -mx-3 px-3 rounded-lg transition-colors ${selected ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-endpoint="${key}" title="${escapeHtml(tooltip)}" ${selected ? 'aria-current="page"' : ""} type="button">
+                ${methodLabel(method)}
+                <span class="sidebar-endpoint-details">
+                    <code class="sidebar-endpoint-path">${escapeHtml(endpoint.path)}</code>
+                    ${documentationStatuses(labels, true)}
                 </span>
             </button>`;
             })
