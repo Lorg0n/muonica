@@ -108,8 +108,7 @@ export function validateEditor(root) {
 }
 
 function responseMarkup(text) {
-    if (!text.trim())
-        return '<span class="text-ink-500">No response body</span>';
+    if (!text) return '<span class="text-ink-500">No response body</span>';
     try {
         return highlightedJson(JSON.stringify(JSON.parse(text), null, 2));
     } catch {
@@ -122,7 +121,7 @@ export async function sendRequest(root, state) {
     const editor = root.querySelector("#code-json");
     const button = root.querySelector("#send-btn");
     const panel = root.querySelector("#response-panel");
-    if (!endpoint || !button || !panel) return;
+    if (!endpoint || !button || button.disabled || !panel) return;
     const parameterValues = parameterValuesFrom(root, state);
     if (!validateParameters(root)) {
         root.querySelector(".request-parameter-input-error")?.focus();
@@ -145,12 +144,25 @@ export async function sendRequest(root, state) {
     const status = root.querySelector("#response-status");
     const responseTime = root.querySelector("#response-time");
     const responseBody = root.querySelector("#response-body");
+    const copy = panel.querySelector(".copy-response");
+    const headerDetails = panel.querySelector("[data-response-headers]");
+    const headerList = headerDetails.querySelector("dl");
     const original = button.innerHTML;
     const started = performance.now();
     button.disabled = true;
     button.innerHTML =
         '<svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.4" stroke-opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> Sending…';
-    panel.classList.remove("hidden");
+    status.hidden = false;
+    status.textContent = "Waiting";
+    status.className =
+        "mono text-xs font-bold px-2 py-0.5 rounded border text-ink-400 border-ink-700";
+    responseTime.textContent = "";
+    responseBody.textContent = "Waiting for response…";
+    copy.disabled = true;
+    delete copy.dataset.responseBody;
+    headerDetails.hidden = true;
+    headerDetails.open = false;
+    headerList.replaceChildren();
     try {
         const result = await sendEndpointRequest(
             endpoint.method,
@@ -175,6 +187,23 @@ export async function sendRequest(root, state) {
         status.className = `mono text-xs font-bold px-2 py-0.5 rounded border ${successful ? "response-status-success" : "response-status-error"}`;
         responseTime.textContent = `${Math.max(1, Math.round(performance.now() - started))}ms`;
         responseBody.innerHTML = responseMarkup(result.text);
+        copy.disabled = result.text.length === 0;
+        if (!copy.disabled) copy.dataset.responseBody = result.text;
+
+        const headers = [...result.response.headers];
+        headerDetails.querySelector("summary").textContent =
+            `Headers (${headers.length})`;
+        for (const [name, value] of headers) {
+            const term = headerList.ownerDocument.createElement("dt");
+            term.textContent = name;
+            const definition = headerList.ownerDocument.createElement("dd");
+            definition.textContent = value;
+            headerList.append(term, definition);
+        }
+        headerDetails.querySelector(".response-headers-empty").hidden =
+            headers.length > 0;
+        headerList.hidden = headers.length === 0;
+        headerDetails.hidden = false;
     } catch (error) {
         if (!button.isConnected) return;
         status.textContent = "Request failed";
@@ -186,7 +215,7 @@ export async function sendRequest(root, state) {
         if (button.isConnected) {
             button.disabled = false;
             button.innerHTML = original;
+            panel.scrollIntoView({ block: "nearest" });
         }
-        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 }

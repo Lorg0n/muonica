@@ -6,6 +6,7 @@ import {
     saveAuthorization,
 } from "./api.js";
 import { escapeHtml, highlightedJson, renderShell } from "./render.js";
+import { copyIcon } from "./components/common.js";
 import { copyText, showCopyResult } from "./lib/clipboard.js";
 import { renderDiagram } from "./features/diagrams.js";
 import {
@@ -239,9 +240,11 @@ function setupTableOfContents() {
         ),
     ];
     const aside = tableOfContents.closest("[data-table-of-contents-aside]");
+    const toggle = aside?.querySelector("[data-toggle-contents]");
+    if (toggle) toggle.hidden = !headings.length;
     if (!headings.length) {
         tableOfContents.hidden = true;
-        aside?.classList.add("docs-aside-empty");
+        if (!toggle) aside?.classList.add("docs-aside-empty");
         return;
     }
 
@@ -281,7 +284,22 @@ function setupTableOfContents() {
         link.className = `table-of-contents-link table-of-contents-link-level-${level}`;
         link.href = `${window.location.pathname}${window.location.search}#${encodeURIComponent(id)}`;
         link.textContent = heading.textContent || "Section";
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "section-link-copy";
+        copy.dataset.copySection = link.href;
+        copy.setAttribute("aria-label", `Copy link to ${link.textContent}`);
+        copy.title = "Copy section link";
+        copy.innerHTML = copyIcon;
+        heading.append(copy);
         link.addEventListener("click", (event) => {
+            if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+            )
+                return;
             event.preventDefault();
             window.history.pushState({}, "", link.href);
             heading.scrollIntoView({ block: "start" });
@@ -463,10 +481,22 @@ function selectEndpoint(
         menuOpen: false,
     });
     if (scroll) window.scrollTo({ top: 0, behavior: "auto" });
-    if (!focusRequest) return;
+    if (focusRequest) focusRequestForm();
+}
+
+function focusRequestForm() {
     const panel = root.querySelector("[data-code-panel]");
-    panel?.scrollIntoView({ behavior: "smooth", block: "start" });
-    root.querySelector("#send-btn")?.focus({ preventScroll: true });
+    if (!panel) return;
+    const firstField = [
+        ...panel.querySelectorAll("input, select, textarea"),
+    ].find((field) => !field.disabled && field.getClientRects().length);
+    const editor = panel.querySelector("#code-json");
+    if (!firstField && editor?.classList.contains("hidden")) {
+        setActiveTab(panel.querySelector('[data-tab="json"]'));
+    }
+    const target = firstField || editor || panel.querySelector("#send-btn");
+    target?.focus({ preventScroll: true });
+    (target || panel).scrollIntoView({ block: "nearest" });
 }
 
 function updateSearch(input) {
@@ -610,6 +640,14 @@ root.addEventListener("click", async (event) => {
         return selectEndpoint(button.dataset.pageEndpoint);
     if (button.matches("[data-page-try]"))
         return selectEndpoint(button.dataset.pageTry, true);
+    if (button.matches("[data-try-request]")) return focusRequestForm();
+    if (button.matches("[data-toggle-contents]")) {
+        button.setAttribute(
+            "aria-expanded",
+            String(button.getAttribute("aria-expanded") !== "true"),
+        );
+        return;
+    }
     if (button.matches(".schema-link"))
         return selectSchema(button.dataset.schema);
     if (button.matches("[data-optional-parameters-toggle]")) {
@@ -623,10 +661,10 @@ root.addEventListener("click", async (event) => {
     if (button.matches("#send-btn")) return sendRequest(root, state);
     if (button.matches("[data-diagram-render]")) return renderDiagram(button);
     if (button.matches(".copy-code")) return copyFrom(button);
-    if (button.matches(".copy-response")) {
+    if (button.matches(".copy-response, [data-copy-section]")) {
         try {
             await copyText(
-                root.querySelector("#response-body")?.innerText || "",
+                button.dataset.copySection ?? button.dataset.responseBody ?? "",
             );
             showCopyResult(button, true);
         } catch {

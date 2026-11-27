@@ -296,6 +296,21 @@ test("renders an endpoint as an article flow", () => {
     };
     const html = renderShell(project, selected, "");
 
+    assert.match(html, /data-try-request type="button">Try request/);
+    assert.match(html, /Requires bearerAuth \(not configured\)/);
+    assert.match(html, /aria-controls="muonica:endpoint-contents"/);
+    assert.match(
+        html,
+        /id="muonica:endpoint-contents"[^>]*data-table-of-contents/,
+    );
+    assert.doesNotMatch(html, /At a glance/);
+    assert.match(html, /request-parameters-title">Parameters<\/h3>/);
+    assert.match(html, /Live response/);
+    assert.match(html, /data-response-headers hidden/);
+    assert.match(
+        html,
+        /aria-label="Copy response body" type="button" disabled/,
+    );
     assert.doesNotMatch(html, /class="brand-logo"/);
     assert.match(html, />muonica<\/span>/);
     assert.match(html, /class="method-badge[^>]*method-get/);
@@ -369,6 +384,29 @@ test("renders an endpoint as an article flow", () => {
     assert.match(mobileHtml, /id="mobile-search"/);
     assert.match(mobileHtml, /data-preserve-scroll="mobile-navigation"/);
     assert.match(mobileHtml, /aria-expanded="true"/);
+});
+
+test("the request shortcut reflects the selected security alternative", () => {
+    const group = project.groups[0];
+    const endpoint = {
+        ...group.endpoints[0],
+        securityRequirements: [["bearerAuth"], ["apiKey", "otherKey"]],
+    };
+    const entry = { group, endpoint, key: "0:0" };
+    const html = renderShell(project, entry, "", false, {
+        authorization: { apiKey: "secret" },
+        securityGroupIndex: 1,
+    });
+    assert.match(html, /Requires apiKey \+ otherKey \(not configured\)/);
+    assert.doesNotMatch(html, /Requires bearerAuth/);
+    assert.doesNotMatch(
+        renderShell(
+            project,
+            { ...entry, endpoint: { ...endpoint, documentationBlocks: [] } },
+            "",
+        ),
+        /data-try-request/,
+    );
 });
 
 test("renders authored pages and endpoint reference actions", () => {

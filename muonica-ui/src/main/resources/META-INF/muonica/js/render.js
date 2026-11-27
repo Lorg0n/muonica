@@ -13,8 +13,31 @@ import {
 
 export { escapeHtml };
 
-function tableOfContents() {
-    return `<nav class="table-of-contents aside-card" data-table-of-contents aria-label="On this page" hidden></nav>`;
+function tableOfContents(id = "") {
+    return `<nav ${id ? `id="${id}"` : ""} class="table-of-contents aside-card" data-table-of-contents aria-label="On this page" hidden></nav>`;
+}
+
+function tryRequestAction(endpoint, state) {
+    if (
+        !endpoint?.documentationBlocks?.some(
+            (block) =>
+                block.type === "slot" && block.attributes?.name === "request",
+        )
+    )
+        return "";
+
+    const schemes =
+        securityGroupsFor(endpoint)[state.securityGroupIndex || 0] || [];
+    const requirements = schemes
+        .map(
+            (name) =>
+                `${escapeHtml(name)}${state.authorization?.[name] ? "" : " (not configured)"}`,
+        )
+        .join(" + ");
+    return `<div class="try-request-action">
+        <button class="send-button" data-try-request type="button">Try request</button>
+        ${requirements ? `<p class="try-request-auth">Requires ${requirements}</p>` : ""}
+    </div>`;
 }
 
 function metadataValue(schema, value) {
@@ -407,6 +430,7 @@ function parameterInputs(
     const required = parameters.filter((parameter) => parameter.required);
     const optional = parameters.filter((parameter) => !parameter.required);
     return `<div class="request-parameters">
+        <h3 class="section-title request-parameters-title">Parameters</h3>
         <div class="request-parameter-heading" aria-hidden="true"><span>Name</span><span>Description and value</span></div>
         <div class="request-parameter-list">${required.map((parameter) => parameterInput(parameter, parameterValues)).join("")}</div>
         ${
@@ -483,7 +507,7 @@ function codePanel(endpoint, project, state = {}) {
                               .join("")}</div>`
                         : ""
                 }
-                ${hasBody && !multipart ? `<pre id="code-json" contenteditable="true" spellcheck="false" data-content-type="${escapeHtml(contentType)}" class="${activeTab === "json" ? "" : "hidden "}code-editor mono text-[13px] leading-6 text-ink-200 px-4 py-4 outline-none whitespace-pre focus:bg-ink-850/40">${highlightedJson(code)}</pre>` : ""}
+                ${hasBody && !multipart ? `<pre id="code-json" role="textbox" aria-label="Request JSON" aria-multiline="true" contenteditable="true" spellcheck="false" data-content-type="${escapeHtml(contentType)}" class="${activeTab === "json" ? "" : "hidden "}code-editor mono text-[13px] leading-6 text-ink-200 px-4 py-4 outline-none whitespace-pre focus:bg-ink-850/40">${highlightedJson(code)}</pre>` : ""}
                 <pre id="code-curl" class="${activeTab === "curl" ? "" : "hidden "}code-curl mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre-wrap">${highlightedCurl(curl)}</pre>
             </div>
             <div class="panel-footer">
@@ -495,22 +519,24 @@ function codePanel(endpoint, project, state = {}) {
             </div>
         </div>
 
-        <div id="response-panel" class="response-panel content-surface mt-5" aria-live="polite">
+        <div id="response-panel" class="response-panel content-surface mt-5">
             <div class="panel-header">
-                <div class="flex items-center gap-3">
-                    <span class="text-xs font-semibold text-ink-400">Response</span>
-                    <span id="response-status" class="mono text-xs font-bold px-2 py-0.5 rounded border text-ink-400 border-ink-700 bg-ink-800">Waiting</span>
-                    <span id="response-time" class="text-[11px] text-ink-500">Not sent yet</span>
+                <div class="flex items-center gap-3" role="status">
+                    <span class="text-xs font-semibold text-ink-400">Live response</span>
+                    <span id="response-status" class="mono text-xs font-bold px-2 py-0.5 rounded border" hidden></span>
+                    <span id="response-time" class="text-[11px] text-ink-500"></span>
                 </div>
-                <button class="copy-response w-7 h-7 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" aria-label="Copy response" type="button">${copyIcon}</button>
+                <button class="copy-response w-7 h-7 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" aria-label="Copy response body" type="button" disabled>${copyIcon}</button>
             </div>
+            <details class="response-headers" data-response-headers hidden>
+                <summary></summary>
+                <p class="response-headers-empty" hidden>No response headers available.</p>
+                <dl></dl>
+            </details>
             <div class="overflow-x-auto code-scrollbar">
-                <pre id="response-body" class="mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre"><span class="text-ink-500">{
-  "message": "Send a request to see the response"
-}</span></pre>
+                <pre id="response-body" class="mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre"><span class="text-ink-500">Send a request to see its response.</span></pre>
             </div>
         </div>
-        <p class="text-xs text-ink-500 mt-3">The response below shows the result returned by your API.</p>
     </div>`;
 }
 
@@ -925,7 +951,6 @@ export function renderShell(
         selected?.group.description ||
         project.description;
     const endpointPath = endpoint?.path || "";
-    const responses = endpoint?.responses || [];
 
     const schemes = project.securitySchemes || [];
     const servers = project.servers || [];
@@ -1012,23 +1037,18 @@ export function renderShell(
                         <code id="endpoint-url" class="endpoint-path mono text-[13px] text-ink-200 px-2 py-1.5 flex-1">${escapeHtml(endpointPath)}</code>
                         <button class="copy-code shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-ink-400 hover:text-white hover:bg-ink-800 transition-colors" data-copy="${escapeHtml(endpointPath)}" aria-label="Copy endpoint path" type="button">${copyIcon}</button>
                     </div>
+                    ${tryRequestAction(endpoint, state)}
                 </div>
 
-                <div class="docs-layout grid grid-cols-1 xl:grid-cols-[minmax(0,850px)_240px] gap-10 lg:gap-14">
+                <div class="docs-layout endpoint-layout grid grid-cols-1 xl:grid-cols-[minmax(0,850px)_240px] gap-10 lg:gap-14">
+                    <aside class="docs-aside endpoint-aside" data-table-of-contents-aside="endpoint" aria-label="Endpoint details">
+                        <button class="endpoint-contents-toggle" data-toggle-contents type="button" aria-expanded="false" aria-controls="muonica:endpoint-contents" hidden>On this page<span aria-hidden="true">⌄</span></button>
+                        ${tableOfContents("muonica:endpoint-contents")}
+                        <a class="endpoint-openapi text-brand hover:text-white hover:underline" href="./openapi.json">OpenAPI schema →</a>
+                    </aside>
                     <article class="docs-article">
                         ${documentationBlocks(endpoint.documentationBlocks, endpoint, project, state)}
                     </article>
-                    <aside class="docs-aside hidden xl:block" aria-label="Endpoint details">
-                        <div class="aside-card">
-                            <p class="eyebrow mb-4">At a glance</p>
-                            <dl class="space-y-4">
-                                <div><dt class="section-meta">Method</dt><dd class="mono mt-1 text-sm text-white">${escapeHtml(endpoint.method || "API")}</dd></div>
-                                <div><dt class="section-meta">Responses</dt><dd class="mt-1 text-sm text-white">${responses.length || "—"}</dd></div>
-                                <div><dt class="section-meta">Reference</dt><dd class="mt-1 text-xs leading-5"><a class="text-brand hover:text-white hover:underline" href="./openapi.json">OpenAPI schema →</a></dd></div>
-                            </dl>
-                        </div>
-                        ${tableOfContents()}
-                    </aside>
                 </div>
             </div>`
                       : selectedSchema
