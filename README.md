@@ -65,6 +65,13 @@ To test only the reusable libraries and collect their JARs in one directory, run
 
 The task runs checks for `muonica-core`, `muonica-openapi`, `muonica-ui`, and `muonica-spring`, then copies their JARs to `build/libs` at the repository root. It does not build the demo application.
 
+### Format Java and JavaScript
+
+From the repository root, run `./gradlew spotlessApply` to format Java and JavaScript
+sources, including tests. Run `./gradlew spotlessCheck` to check formatting without
+rewriting files. Java uses Google Java Format in AOSP style. JavaScript uses Prettier
+with four-space indentation and requires Node.js and npm on your PATH.
+
 ### Run the demo application
 
 Start the reference Spring Boot application with:

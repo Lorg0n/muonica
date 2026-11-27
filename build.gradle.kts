@@ -2,7 +2,20 @@ import org.gradle.jvm.tasks.Jar
 import org.gradle.api.tasks.Copy
 
 plugins {
+    id("com.diffplug.spotless") version "8.12.0"
     id("org.springframework.boot") version "4.2.0" apply false
+}
+
+spotless {
+    setEnforceCheck(false)
+    java {
+        target("*/src/**/*.java")
+        googleJavaFormat().aosp()
+    }
+    javascript {
+        target("*/src/**/*.js", "*/src/**/*.mjs")
+        prettier("3.6.2").config(mapOf("tabWidth" to 4))
+    }
 }
 
 allprojects {
