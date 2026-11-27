@@ -39,6 +39,7 @@ const state = {
     activeTabs: new Map(),
     securityGroupIndexes: new Map(),
     schemasOpen: false,
+    documentationOpen: true,
     endpointGroupsOpen: new Map(),
     selectedSchemaName: undefined,
     sidebarWidth: loadSidebarWidth(),
@@ -57,6 +58,7 @@ const state = {
             securityGroupIndex:
                 this.securityGroupIndexes.get(this.selectedKey) || 0,
             schemasOpen: this.schemasOpen,
+            documentationOpen: this.documentationOpen,
             endpointGroupsOpen: this.endpointGroupsOpen,
             selectedSchemaName: this.selectedSchemaName,
             selectedPageIndex: this.selectedPageIndex,
@@ -210,6 +212,7 @@ function selectDocumentationPage(
     if (!page) return;
     updateDocumentationHistory(documentationPagePath(page), history);
     store.update({
+        documentationOpen: true,
         selectedKey: undefined,
         selectedPageIndex: index,
         selectedSchemaName: undefined,
@@ -605,21 +608,34 @@ root.addEventListener(
     true,
 );
 
+const navigationSummarySelector =
+    "[data-documentation-section] > summary, [data-endpoint-group] > summary";
+
+root.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (!event.target.matches(navigationSummarySelector)) return;
+    event.preventDefault();
+    if (!event.repeat) event.target.click();
+});
+
 root.addEventListener("click", async (event) => {
-    const groupSummary = event.target.closest(
-        "[data-endpoint-group] > summary",
-    );
-    if (groupSummary) {
+    const navigationSummary = event.target.closest(navigationSummarySelector);
+    if (navigationSummary) {
         event.preventDefault();
-        const group = groupSummary.parentElement;
+        const group = navigationSummary.parentElement;
         const groupKey = group.dataset.endpointGroup;
         const open = !group.open;
-        if (!state.query.trim()) state.endpointGroupsOpen.set(groupKey, open);
-        root.querySelectorAll(`[data-endpoint-group="${groupKey}"]`).forEach(
-            (disclosure) => {
-                disclosure.open = open;
-            },
-        );
+        if (!state.query.trim()) {
+            if (groupKey === undefined) state.documentationOpen = open;
+            else state.endpointGroupsOpen.set(groupKey, open);
+        }
+        const selector =
+            groupKey === undefined
+                ? "[data-documentation-section]"
+                : `[data-endpoint-group="${groupKey}"]`;
+        root.querySelectorAll(selector).forEach((disclosure) => {
+            disclosure.open = open;
+        });
         return;
     }
     const button = event.target.closest("button");

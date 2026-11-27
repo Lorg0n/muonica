@@ -53,6 +53,51 @@ test("endpoint groups reveal the current operation and search matches", () => {
     );
 });
 
+test("navigation counts the operations and pages shown by search", () => {
+    const fixture = {
+        ...project,
+        groups: [
+            {
+                name: "Reports",
+                endpoints: [
+                    { path: "/reports/daily" },
+                    { path: "/reports/monthly" },
+                ],
+            },
+        ],
+        documentationPages: [
+            ...project.documentationPages,
+            { title: "Daily reports" },
+        ],
+    };
+    const state = { documentationOpen: false };
+    const initial = renderShell(fixture, undefined, "", false, state);
+    assert.match(initial, /data-documentation-section>/);
+    assert.match(initial, /Reports<\/span>\s*<span class="navigation-count">2/);
+    assert.match(
+        initial,
+        /Documentation<\/span>\s*<span class="navigation-count">2/,
+    );
+
+    const filtered = renderShell(fixture, undefined, "daily", true, state);
+    assert.equal(
+        [...filtered.matchAll(/data-documentation-section open>/g)].length,
+        2,
+    );
+    assert.match(
+        filtered,
+        /Reports<\/span>\s*<span class="navigation-count">1/,
+    );
+    assert.match(
+        filtered,
+        /Documentation<\/span>\s*<span class="navigation-count">1/,
+    );
+    assert.doesNotMatch(
+        filtered,
+        /data-documentation-page="0"|data-endpoint="0:1"/,
+    );
+});
+
 const project = {
     name: "Muonica demo",
     version: "1.0",
@@ -449,7 +494,7 @@ test("renders authored pages and endpoint reference actions", () => {
         selectedPageIndex: 0,
     });
 
-    assert.match(html, /<p class="eyebrow mb-2">Documentation<\/p>/);
+    assert.match(html, /data-documentation-section open>/);
     assert.match(
         html,
         /class="documentation-page-link[^>]*data-documentation-page="0"[^>]*aria-current="page"/,
@@ -478,7 +523,7 @@ test("renders authored pages and endpoint reference actions", () => {
         },
         "",
     );
-    assert.doesNotMatch(withoutPages, />Documentation<\/p>/);
+    assert.doesNotMatch(withoutPages, /data-documentation-section/);
 });
 
 test("renders filterable schemas as navigation links and a dedicated schema reference", () => {

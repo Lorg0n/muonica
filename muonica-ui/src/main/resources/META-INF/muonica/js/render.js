@@ -121,6 +121,14 @@ function schemaMatches(name, schema, term, depth = 0) {
     );
 }
 
+function navigationSummary(label, count, active = false) {
+    return `<summary class="eyebrow navigation-summary${active ? " navigation-summary-active" : ""}">
+        <span class="navigation-label">${escapeHtml(label)}</span>
+        <span class="navigation-count">${count}</span>
+        <svg class="navigation-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>`;
+}
+
 function schemaNavigation(schemas = {}, query = "", state = {}) {
     const term = query.trim().toLowerCase();
     const entries = Object.entries(schemas).filter(([name, schema]) =>
@@ -128,7 +136,7 @@ function schemaNavigation(schemas = {}, query = "", state = {}) {
     );
     if (!entries.length) return "";
     return `<details class="schemas-section" data-schema-section${state.schemasOpen ? " open" : ""}>
-        <summary><span class="eyebrow">Schemas</span><span class="schemas-count">${entries.length}</span><svg class="schemas-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+        ${navigationSummary("Schemas", entries.length)}
         <div class="schemas-list">${entries.map(([name, schema]) => `<button class="schema-link${state.selectedSchemaName === name ? " schema-link-selected" : ""}" data-schema="${escapeHtml(name)}" type="button"><code>${escapeHtml(name)}</code><span>${escapeHtml(schemaDisplayType(schema))}</span></button>`).join("")}</div>
     </details>`;
 }
@@ -1075,7 +1083,7 @@ function renderNavigation(
     state = {},
 ) {
     const term = query.trim().toLowerCase();
-    const pageMarkup = pages
+    const matchingPages = pages
         .map((page, index) => ({ page, index }))
         .filter(
             ({ page }) =>
@@ -1083,14 +1091,20 @@ function renderNavigation(
                 String(page.title || "")
                     .toLowerCase()
                     .includes(term),
-        )
+        );
+    const pageMarkup = matchingPages
         .map(
             ({ page, index }) =>
                 `<button class="documentation-page-link w-full text-left rounded-lg px-3 py-2 text-sm transition-colors ${index === selectedPageIndex ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-documentation-page="${index}" ${index === selectedPageIndex ? 'aria-current="page"' : ""} type="button">${escapeHtml(page.title)}</button>`,
         )
         .join("");
-    const pageSection = pageMarkup
-        ? `<div class="mb-7"><p class="eyebrow mb-2">Documentation</p><nav class="space-y-0.5 text-[14px]">${pageMarkup}</nav></div>`
+    const documentationOpen =
+        Boolean(term) || (state.documentationOpen ?? true);
+    const pageSection = matchingPages.length
+        ? `<details class="documentation-section mb-7" data-documentation-section${documentationOpen ? " open" : ""}>
+            ${navigationSummary("Documentation", matchingPages.length, Number.isInteger(selectedPageIndex))}
+            <div class="space-y-0.5 text-[14px]">${pageMarkup}</div>
+        </details>`
         : "";
     const endpointMarkup = groups
         .map((group, groupIndex) => {
@@ -1115,7 +1129,7 @@ function renderNavigation(
                 Boolean(term) ||
                 (state.endpointGroupsOpen?.get(groupKey) ?? active);
             return `<details class="endpoint-group mb-2" data-endpoint-group="${groupKey}"${open ? " open" : ""}>
-        <summary class="eyebrow${active ? " endpoint-group-active" : ""}">${escapeHtml(group.name || "API")}<svg class="schemas-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+        ${navigationSummary(group.name || "API", endpoints.length, active)}
         <div class="space-y-0.5 text-[14px] pb-3">${endpoints
             .map((endpoint) => {
                 const key = `${groupIndex}:${group.endpoints.indexOf(endpoint)}`;
