@@ -9,7 +9,9 @@ public record ApiSecurityScheme(
         String scheme,
         String bearerFormat,
         String parameterName,
-        ApiParameter.ParameterLocation parameterLocation
-) {
-    public enum Type { HTTP, API_KEY }
+        ApiParameter.ParameterLocation parameterLocation) {
+    public enum Type {
+        HTTP,
+        API_KEY
+    }
 }

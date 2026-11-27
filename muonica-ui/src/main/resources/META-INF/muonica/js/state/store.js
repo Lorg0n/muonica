@@ -10,6 +10,6 @@ export function createStore(initialState, onChange) {
         mutate(mutator) {
             mutator(state);
             onChange(state);
-        }
+        },
     };
 }

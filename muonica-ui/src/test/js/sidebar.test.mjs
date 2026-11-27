@@ -5,14 +5,14 @@ import {
     SIDEBAR_WIDTH_STORAGE_KEY,
     clampSidebarWidth,
     loadSidebarWidth,
-    saveSidebarWidth
+    saveSidebarWidth,
 } from "../../main/resources/META-INF/muonica/js/state/sidebar.js";
 
 function storage() {
     const values = new Map();
     return {
-        getItem: key => values.get(key) || null,
-        setItem: (key, value) => values.set(key, value)
+        getItem: (key) => values.get(key) || null,
+        setItem: (key, value) => values.set(key, value),
     };
 }
 

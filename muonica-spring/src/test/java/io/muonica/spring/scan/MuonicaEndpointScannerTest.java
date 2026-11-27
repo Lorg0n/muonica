@@ -16,10 +16,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationContext;
 import org.springframework.boot.webmvc.error.ErrorController;
-import org.springframework.mock.env.MockEnvironment;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -35,24 +35,34 @@ class MuonicaEndpointScannerTest {
         TestController controller = new TestController();
         Method firstMethod = TestController.class.getDeclaredMethod("first");
         Method secondMethod = TestController.class.getDeclaredMethod("second");
-        RequestMappingInfo firstMapping = RequestMappingInfo.paths("/first").methods(RequestMethod.GET).build();
-        RequestMappingInfo secondMapping = RequestMappingInfo.paths("/second").methods(RequestMethod.GET).build();
+        RequestMappingInfo firstMapping =
+                RequestMappingInfo.paths("/first").methods(RequestMethod.GET).build();
+        RequestMappingInfo secondMapping =
+                RequestMappingInfo.paths("/second").methods(RequestMethod.GET).build();
 
         RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
-        when(handlerMapping.getHandlerMethods()).thenReturn(Map.of(
-                firstMapping, new HandlerMethod(controller, firstMethod),
-                secondMapping, new HandlerMethod(controller, secondMethod)));
+        when(handlerMapping.getHandlerMethods())
+                .thenReturn(
+                        Map.of(
+                                firstMapping, new HandlerMethod(controller, firstMethod),
+                                secondMapping, new HandlerMethod(controller, secondMethod)));
 
         ApplicationContext applicationContext = mock(ApplicationContext.class);
 
         AtomicInteger controllerResolutions = new AtomicInteger();
-        Function<AnnotatedElement, DocumentationResolution> resolver = source -> {
-            if (source instanceof Class<?>) controllerResolutions.incrementAndGet();
-            return DocumentationResolution.empty();
-        };
+        Function<AnnotatedElement, DocumentationResolution> resolver =
+                source -> {
+                    if (source instanceof Class<?>) controllerResolutions.incrementAndGet();
+                    return DocumentationResolution.empty();
+                };
 
-        MuonicaEndpointScanner scanner = new MuonicaEndpointScanner(handlerMapping, applicationContext,
-                new MockEnvironment(), documentation(), resolver);
+        MuonicaEndpointScanner scanner =
+                new MuonicaEndpointScanner(
+                        handlerMapping,
+                        applicationContext,
+                        new MockEnvironment(),
+                        documentation(),
+                        resolver);
 
         assertEquals(2, scanner.scan().groups().get(0).endpoints().size());
         assertEquals(1, controllerResolutions.get());
@@ -65,20 +75,29 @@ class MuonicaEndpointScannerTest {
         Method endpoint = TestController.class.getDeclaredMethod("first");
         Method jsonError = ErrorTestController.class.getDeclaredMethod("jsonError");
         Method htmlError = ErrorTestController.class.getDeclaredMethod("htmlError");
-        RequestMappingInfo endpointMapping = RequestMappingInfo.paths("/first").methods(RequestMethod.GET).build();
+        RequestMappingInfo endpointMapping =
+                RequestMappingInfo.paths("/first").methods(RequestMethod.GET).build();
         RequestMappingInfo jsonErrorMapping = RequestMappingInfo.paths("/error").build();
-        RequestMappingInfo htmlErrorMapping = RequestMappingInfo.paths("/error").produces("text/html").build();
+        RequestMappingInfo htmlErrorMapping =
+                RequestMappingInfo.paths("/error").produces("text/html").build();
 
         RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
-        when(handlerMapping.getHandlerMethods()).thenReturn(Map.of(
-                endpointMapping, new HandlerMethod(controller, endpoint),
-                jsonErrorMapping, new HandlerMethod(errorController, jsonError),
-                htmlErrorMapping, new HandlerMethod(errorController, htmlError)));
+        when(handlerMapping.getHandlerMethods())
+                .thenReturn(
+                        Map.of(
+                                endpointMapping, new HandlerMethod(controller, endpoint),
+                                jsonErrorMapping, new HandlerMethod(errorController, jsonError),
+                                htmlErrorMapping, new HandlerMethod(errorController, htmlError)));
 
         ApplicationContext applicationContext = mock(ApplicationContext.class);
 
-        MuonicaEndpointScanner scanner = new MuonicaEndpointScanner(handlerMapping, applicationContext,
-                new MockEnvironment(), documentation(), ignored -> DocumentationResolution.empty());
+        MuonicaEndpointScanner scanner =
+                new MuonicaEndpointScanner(
+                        handlerMapping,
+                        applicationContext,
+                        new MockEnvironment(),
+                        documentation(),
+                        ignored -> DocumentationResolution.empty());
 
         assertEquals(1, scanner.scan().groups().size());
         assertEquals("TestController", scanner.scan().groups().get(0).name());
@@ -86,43 +105,76 @@ class MuonicaEndpointScannerTest {
     }
 
     @Test
-    void addsResponsesDeclaredByGlobalExceptionAdviceWithoutOverridingEndpointResponses() throws Exception {
+    void addsResponsesDeclaredByGlobalExceptionAdviceWithoutOverridingEndpointResponses()
+            throws Exception {
         TestController controller = new TestController();
         Method endpoint = TestController.class.getDeclaredMethod("first");
-        RequestMappingInfo endpointMapping = RequestMappingInfo.paths("/first").methods(RequestMethod.GET).build();
+        RequestMappingInfo endpointMapping =
+                RequestMappingInfo.paths("/first").methods(RequestMethod.GET).build();
 
         RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
-        when(handlerMapping.getHandlerMethods()).thenReturn(Map.of(
-                endpointMapping, new HandlerMethod(controller, endpoint)));
+        when(handlerMapping.getHandlerMethods())
+                .thenReturn(Map.of(endpointMapping, new HandlerMethod(controller, endpoint)));
 
         ApplicationContext applicationContext = mock(ApplicationContext.class);
-        when(applicationContext.getBeansWithAnnotation(RestControllerAdvice.class)).thenReturn(Map.of(
-                "testExceptionHandler", new TestExceptionHandler()));
-        when(applicationContext.getBeansWithAnnotation(org.springframework.web.bind.annotation.ControllerAdvice.class))
+        when(applicationContext.getBeansWithAnnotation(RestControllerAdvice.class))
+                .thenReturn(Map.of("testExceptionHandler", new TestExceptionHandler()));
+        when(applicationContext.getBeansWithAnnotation(
+                        org.springframework.web.bind.annotation.ControllerAdvice.class))
                 .thenReturn(Map.of());
 
-        MuonicaEndpointScanner scanner = new MuonicaEndpointScanner(handlerMapping, applicationContext,
-                new MockEnvironment(), documentation(), ignored -> DocumentationResolution.empty());
+        MuonicaEndpointScanner scanner =
+                new MuonicaEndpointScanner(
+                        handlerMapping,
+                        applicationContext,
+                        new MockEnvironment(),
+                        documentation(),
+                        ignored -> DocumentationResolution.empty());
 
         var responses = scanner.scan().groups().get(0).endpoints().get(0).responses();
         assertEquals(3, responses.size());
-        assertEquals("Endpoint-specific bad request", responses.stream()
-                .filter(response -> response.statusCode().equals("400"))
-                .findFirst().orElseThrow().description());
-        assertEquals("Internal server error", responses.stream()
-                .filter(response -> response.statusCode().equals("500"))
-                .findFirst().orElseThrow().description());
-        assertEquals("TestError", responses.stream()
-                .filter(response -> response.statusCode().equals("500"))
-                .findFirst().orElseThrow().content().get("application/json").ref());
+        assertEquals(
+                "Endpoint-specific bad request",
+                responses.stream()
+                        .filter(response -> response.statusCode().equals("400"))
+                        .findFirst()
+                        .orElseThrow()
+                        .description());
+        assertEquals(
+                "Internal server error",
+                responses.stream()
+                        .filter(response -> response.statusCode().equals("500"))
+                        .findFirst()
+                        .orElseThrow()
+                        .description());
+        assertEquals(
+                "TestError",
+                responses.stream()
+                        .filter(response -> response.statusCode().equals("500"))
+                        .findFirst()
+                        .orElseThrow()
+                        .content()
+                        .get("application/json")
+                        .ref());
     }
 
     @Test
     void skipsUnresolvablePagesAndRetainsTheirWarningsInLenientMode() throws Exception {
-        MuonicaEndpointScanner scanner = scannerForPages(MuonicaDocumentation.builder().project("Test", "1.0", null)
-                        .page("Broken", "ignored").build(),
-                page -> new DocumentationResolution(List.of(), List.of(
-                        new DocumentationWarning("INVALID_PAGE_SOURCE", page.title(), null, "Page source is invalid"))));
+        MuonicaEndpointScanner scanner =
+                scannerForPages(
+                        MuonicaDocumentation.builder()
+                                .project("Test", "1.0", null)
+                                .page("Broken", "ignored")
+                                .build(),
+                        page ->
+                                new DocumentationResolution(
+                                        List.of(),
+                                        List.of(
+                                                new DocumentationWarning(
+                                                        "INVALID_PAGE_SOURCE",
+                                                        page.title(),
+                                                        null,
+                                                        "Page source is invalid"))));
 
         var project = scanner.scan();
 
@@ -132,10 +184,16 @@ class MuonicaEndpointScannerTest {
 
     @Test
     void skipsDuplicatePagesAndRetainsTheirWarningsInLenientMode() throws Exception {
-        DocumentationBlock block = new DocumentationBlock("markdown", "Page", Map.of("source", "test"));
-        MuonicaEndpointScanner scanner = scannerForPages(MuonicaDocumentation.builder().project("Test", "1.0", null)
-                        .page("Overview", "first").page("Overview", "second").build(),
-                page -> new DocumentationResolution(List.of(block), List.of()));
+        DocumentationBlock block =
+                new DocumentationBlock("markdown", "Page", Map.of("source", "test"));
+        MuonicaEndpointScanner scanner =
+                scannerForPages(
+                        MuonicaDocumentation.builder()
+                                .project("Test", "1.0", null)
+                                .page("Overview", "first")
+                                .page("Overview", "second")
+                                .build(),
+                        page -> new DocumentationResolution(List.of(block), List.of()));
 
         var project = scanner.scan();
 
@@ -143,17 +201,30 @@ class MuonicaEndpointScannerTest {
         assertEquals("DUPLICATE_PAGE_TITLE", project.documentationWarnings().get(0).type());
     }
 
-    private MuonicaEndpointScanner scannerForPages(MuonicaDocumentation documentation,
-            Function<MuonicaDocumentation.Page, DocumentationResolution> pageResolver) throws Exception {
+    private MuonicaEndpointScanner scannerForPages(
+            MuonicaDocumentation documentation,
+            Function<MuonicaDocumentation.Page, DocumentationResolution> pageResolver)
+            throws Exception {
         TestController controller = new TestController();
         Method endpoint = TestController.class.getDeclaredMethod("first");
         RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
-        when(handlerMapping.getHandlerMethods()).thenReturn(Map.of(
-                RequestMappingInfo.paths("/first").methods(RequestMethod.GET).build(), new HandlerMethod(controller, endpoint)));
+        when(handlerMapping.getHandlerMethods())
+                .thenReturn(
+                        Map.of(
+                                RequestMappingInfo.paths("/first")
+                                        .methods(RequestMethod.GET)
+                                        .build(),
+                                new HandlerMethod(controller, endpoint)));
 
         ApplicationContext applicationContext = mock(ApplicationContext.class);
-        return new MuonicaEndpointScanner(handlerMapping, applicationContext, new MockEnvironment(), documentation,
-                ignored -> DocumentationResolution.empty(), pageResolver, false);
+        return new MuonicaEndpointScanner(
+                handlerMapping,
+                applicationContext,
+                new MockEnvironment(),
+                documentation,
+                ignored -> DocumentationResolution.empty(),
+                pageResolver,
+                false);
     }
 
     private static MuonicaDocumentation documentation() {
@@ -162,7 +233,10 @@ class MuonicaEndpointScannerTest {
 
     static final class TestController {
         @RequestMapping(path = "/first", method = RequestMethod.GET)
-        @MuonicaResponse(status = 400, description = "Endpoint-specific bad request", body = TestError.class)
+        @MuonicaResponse(
+                status = 400,
+                description = "Endpoint-specific bad request",
+                body = TestError.class)
         public String first() {
             return "first";
         }
@@ -182,13 +256,16 @@ class MuonicaEndpointScannerTest {
         }
 
         @ExceptionHandler(Exception.class)
-        @MuonicaResponse(status = 500, description = "Internal server error", body = TestError.class)
+        @MuonicaResponse(
+                status = 500,
+                description = "Internal server error",
+                body = TestError.class)
         public ResponseEntity<TestError> internalError() {
             return ResponseEntity.internalServerError().body(new TestError("internal_error"));
         }
     }
 
-    record TestError(String code) { }
+    record TestError(String code) {}
 
     static final class ErrorTestController implements ErrorController {
         @RequestMapping("/error")
@@ -201,5 +278,4 @@ class MuonicaEndpointScannerTest {
             return "error";
         }
     }
-
 }

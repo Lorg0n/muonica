@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 
 /** Parses Markdown and Muonica block directives into neutral documentation blocks. */
 public final class DocumentationParser {
-    private static final Pattern DIRECTIVE = Pattern.compile("^\\s*:::[ \\t]*(\\w+)(?:[ \\t]+(.*))?$");
+    private static final Pattern DIRECTIVE =
+            Pattern.compile("^\\s*:::[ \\t]*(\\w+)(?:[ \\t]+(.*))?$");
 
     public List<DocumentationBlock> parse(String source, String resource) {
         String normalized = source.replace("\r\n", "\n").replace('\r', '\n');
@@ -36,14 +37,24 @@ public final class DocumentationParser {
                 String argument = matcher.group(2);
                 int openingLine = index + 1;
                 int closing = findClosing(lines, index + 1, resource, openingLine);
-                String body = String.join("\n", java.util.Arrays.copyOfRange(lines, index + 1, closing)).strip();
+                String body =
+                        String.join("\n", java.util.Arrays.copyOfRange(lines, index + 1, closing))
+                                .strip();
                 blocks.add(block(directive, argument, body, resource, openingLine));
                 index = closing;
                 markdownStart = index + 2;
             } else if (trimmed.startsWith(":::") && !trimmed.equals(":::")) {
-                throw error("UNKNOWN_DIRECTIVE", resource, index + 1, "Unknown documentation directive: " + trimmed);
+                throw error(
+                        "UNKNOWN_DIRECTIVE",
+                        resource,
+                        index + 1,
+                        "Unknown documentation directive: " + trimmed);
             } else if (trimmed.equals(":::")) {
-                throw error("UNEXPECTED_DIRECTIVE_END", resource, index + 1, "Unexpected directive terminator");
+                throw error(
+                        "UNEXPECTED_DIRECTIVE_END",
+                        resource,
+                        index + 1,
+                        "Unexpected directive terminator");
             } else {
                 if (markdown.isEmpty()) markdownStart = index + 1;
                 markdown.add(line);
@@ -57,37 +68,57 @@ public final class DocumentationParser {
         for (int index = start; index < lines.length; index++) {
             if (lines[index].trim().equals(":::")) return index;
         }
-        throw error("UNCLOSED_DIRECTIVE", resource, openingLine, "Documentation directive is not closed");
+        throw error(
+                "UNCLOSED_DIRECTIVE",
+                resource,
+                openingLine,
+                "Documentation directive is not closed");
     }
 
-    private static void flushMarkdown(List<DocumentationBlock> blocks, List<String> markdown, String resource, int line) {
+    private static void flushMarkdown(
+            List<DocumentationBlock> blocks, List<String> markdown, String resource, int line) {
         if (markdown.isEmpty()) return;
         String content = String.join("\n", markdown).strip();
         markdown.clear();
-        if (!content.isBlank()) blocks.add(new DocumentationBlock("markdown", content, sourceAttributes(resource, line)));
+        if (!content.isBlank())
+            blocks.add(
+                    new DocumentationBlock("markdown", content, sourceAttributes(resource, line)));
     }
 
-    private static DocumentationBlock block(String directive, String argument, String content, String resource, int line) {
+    private static DocumentationBlock block(
+            String directive, String argument, String content, String resource, int line) {
         Map<String, Object> attributes = sourceAttributes(resource, line);
         switch (directive) {
             case "notice" -> {
                 String level = argument == null ? "info" : argument.toLowerCase();
                 if (!List.of("info", "warning", "danger").contains(level)) {
-                    throw error("INVALID_NOTICE_LEVEL", resource, line, "Unknown notice level: " + argument);
+                    throw error(
+                            "INVALID_NOTICE_LEVEL",
+                            resource,
+                            line,
+                            "Unknown notice level: " + argument);
                 }
                 attributes.put("level", level);
                 return new DocumentationBlock("notice", content, attributes);
             }
             case "diagram" -> {
                 if (argument == null || argument.isBlank()) {
-                    throw error("MISSING_DIAGRAM_RENDERER", resource, line, "A diagram renderer is required");
+                    throw error(
+                            "MISSING_DIAGRAM_RENDERER",
+                            resource,
+                            line,
+                            "A diagram renderer is required");
                 }
                 attributes.put("renderer", argument.toLowerCase());
                 return new DocumentationBlock("diagram", content, attributes);
             }
             case "slot" -> {
                 if (argument == null || !DocumentationComposer.SLOTS.contains(argument)) {
-                    throw error("INVALID_SLOT", resource, line, "Unknown or missing documentation slot: " + argument);
+                    throw error(
+                            "INVALID_SLOT",
+                            resource,
+                            line,
+                            "Unknown or missing documentation slot: " + argument);
                 }
                 attributes.put("name", argument);
                 attributes.put("generated", false);
@@ -95,19 +126,33 @@ public final class DocumentationParser {
             }
             case "endpoint" -> {
                 if (!content.isBlank()) {
-                    throw error("INVALID_ENDPOINT_REFERENCE", resource, line,
+                    throw error(
+                            "INVALID_ENDPOINT_REFERENCE",
+                            resource,
+                            line,
                             "An endpoint directive cannot contain a body");
                 }
-                String[] parts = argument == null ? new String[0] : argument.trim().split("\\s+", 2);
-                if (parts.length != 2 || !parts[0].matches("[A-Za-z]+") || !parts[1].startsWith("/")) {
-                    throw error("INVALID_ENDPOINT_REFERENCE", resource, line,
+                String[] parts =
+                        argument == null ? new String[0] : argument.trim().split("\\s+", 2);
+                if (parts.length != 2
+                        || !parts[0].matches("[A-Za-z]+")
+                        || !parts[1].startsWith("/")) {
+                    throw error(
+                            "INVALID_ENDPOINT_REFERENCE",
+                            resource,
+                            line,
                             "Use an endpoint directive in the form ::: endpoint METHOD /path");
                 }
                 attributes.put("method", parts[0].toUpperCase());
                 attributes.put("path", parts[1]);
                 return new DocumentationBlock("endpoint", "", attributes);
             }
-            default -> throw error("UNKNOWN_DIRECTIVE", resource, line, "Unknown documentation directive: " + directive);
+            default ->
+                    throw error(
+                            "UNKNOWN_DIRECTIVE",
+                            resource,
+                            line,
+                            "Unknown documentation directive: " + directive);
         }
     }
 
@@ -118,7 +163,8 @@ public final class DocumentationParser {
         return attributes;
     }
 
-    private static DocumentationException error(String type, String resource, Integer line, String message) {
+    private static DocumentationException error(
+            String type, String resource, Integer line, String message) {
         return new DocumentationException(type, resource, line, message);
     }
 }

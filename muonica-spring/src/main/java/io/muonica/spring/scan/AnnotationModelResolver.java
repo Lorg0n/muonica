@@ -9,8 +9,7 @@ import java.util.stream.Stream;
 
 /** Maps project and operation annotations that do not depend on handler payloads. */
 final class AnnotationModelResolver {
-    private AnnotationModelResolver() {
-    }
+    private AnnotationModelResolver() {}
 
     static List<List<String>> securityRequirements(Class<?> controller, Method method) {
         List<List<String>> controllerGroups = securityGroups(controller);
@@ -35,12 +34,12 @@ final class AnnotationModelResolver {
 
     private static List<List<String>> securityGroups(AnnotatedElement source) {
         return Stream.of(source.getAnnotationsByType(MuonicaSecurityRequirement.class))
-                .map(annotation -> Stream.of(annotation.value())
-                        .filter(value -> !value.isBlank())
-                        .distinct()
-                        .toList())
+                .map(annotation ->
+                        Stream.of(annotation.value())
+                                .filter(value -> !value.isBlank())
+                                .distinct()
+                                .toList())
                 .filter(group -> !group.isEmpty())
                 .toList();
     }
-
 }

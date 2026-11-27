@@ -21,7 +21,9 @@ final class EndpointFactory {
     private final Function<AnnotatedElement, DocumentationResolution> documentationResolver;
     private final DocumentationComposer documentationComposer;
 
-    EndpointFactory(ApplicationContext applicationContext, SchemaResolver schemas,
+    EndpointFactory(
+            ApplicationContext applicationContext,
+            SchemaResolver schemas,
             Function<AnnotatedElement, DocumentationResolution> documentationResolver,
             DocumentationComposer documentationComposer) {
         this.parameterResolver = new HandlerParameterResolver(schemas);
@@ -30,12 +32,18 @@ final class EndpointFactory {
         this.documentationComposer = documentationComposer;
     }
 
-    ApiEndpoint create(String httpMethod, String path, HandlerMethod handler, RequestMappingInfo mapping,
-            DocumentationResolution projectDocumentation, DocumentationResolution groupDocumentation) {
+    ApiEndpoint create(
+            String httpMethod,
+            String path,
+            HandlerMethod handler,
+            RequestMappingInfo mapping,
+            DocumentationResolution projectDocumentation,
+            DocumentationResolution groupDocumentation) {
         Method method = handler.getMethod();
         MuonicaOperation operation = method.getAnnotation(MuonicaOperation.class);
         HandlerParameterResolver.Resolution payload = parameterResolver.resolve(method, mapping);
-        DocumentationResolution documentation = documentation(method, projectDocumentation, groupDocumentation);
+        DocumentationResolution documentation =
+                documentation(method, projectDocumentation, groupDocumentation);
 
         return new ApiEndpoint(
                 httpMethod,
@@ -53,11 +61,12 @@ final class EndpointFactory {
                 documentation.warnings());
     }
 
-    private DocumentationResolution documentation(Method method, DocumentationResolution project,
-            DocumentationResolution group) {
+    private DocumentationResolution documentation(
+            Method method, DocumentationResolution project, DocumentationResolution group) {
         DocumentationResolution endpoint = documentationResolver.apply(method);
-        boolean inherits = Stream.of(method.getAnnotationsByType(MuonicaDocumentation.class))
-                .allMatch(MuonicaDocumentation::inherit);
+        boolean inherits =
+                Stream.of(method.getAnnotationsByType(MuonicaDocumentation.class))
+                        .allMatch(MuonicaDocumentation::inherit);
         return documentationComposer.compose(
                 inherits ? project : DocumentationResolution.empty(),
                 inherits ? group : DocumentationResolution.empty(),

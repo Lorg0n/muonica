@@ -9,6 +9,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface MuonicaResponseHeader {
     String name();
+
     String description() default "";
+
     Class<?> schema() default String.class;
 }

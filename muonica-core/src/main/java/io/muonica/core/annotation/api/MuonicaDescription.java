@@ -7,4 +7,6 @@ import java.lang.annotation.Target;
 
 @Target({ElementType.TYPE, ElementType.PARAMETER, ElementType.FIELD, ElementType.RECORD_COMPONENT})
 @Retention(RetentionPolicy.RUNTIME)
-public @interface MuonicaDescription { String value(); }
+public @interface MuonicaDescription {
+    String value();
+}

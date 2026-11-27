@@ -17,14 +17,14 @@ class HandlerParameterResolverTest {
 
     @Test
     void accumulatesMultipartPropertiesAndRequiredParts() throws Exception {
-        Method method = MultipartController.class.getDeclaredMethod(
-                "upload", MultipartFile.class, String.class, MultipartFile.class);
-        RequestMappingInfo mapping = RequestMappingInfo.paths("/upload")
-                .consumes("multipart/form-data")
-                .build();
+        Method method =
+                MultipartController.class.getDeclaredMethod(
+                        "upload", MultipartFile.class, String.class, MultipartFile.class);
+        RequestMappingInfo mapping =
+                RequestMappingInfo.paths("/upload").consumes("multipart/form-data").build();
 
-        HandlerParameterResolver.Resolution resolution = new HandlerParameterResolver(new SchemaResolver())
-                .resolve(method, mapping);
+        HandlerParameterResolver.Resolution resolution =
+                new HandlerParameterResolver(new SchemaResolver()).resolve(method, mapping);
 
         ApiRequest request = resolution.request();
         ApiSchema schema = request.content().get("multipart/form-data");
@@ -39,7 +39,6 @@ class HandlerParameterResolverTest {
         void upload(
                 @RequestPart("avatar") MultipartFile avatar,
                 @RequestPart(name = "caption", required = false) String caption,
-                @RequestPart("document") MultipartFile document) {
-        }
+                @RequestPart("document") MultipartFile document) {}
     }
 }

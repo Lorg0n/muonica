@@ -48,12 +48,14 @@ final class HandlerResponseResolver {
         return List.copyOf(responses.values());
     }
 
-    private ApiResponse inferredResponse(String status, ApiSchema schema, RequestMappingInfo mapping) {
+    private ApiResponse inferredResponse(
+            String status, ApiSchema schema, RequestMappingInfo mapping) {
         if (schema.type() == null && schema.ref() == null) {
             return new ApiResponse(status, "Success", Map.of());
         }
         Map<String, ApiSchema> content = new LinkedHashMap<>();
-        responseContentTypes(mapping, schema).forEach(contentType -> content.put(contentType, schema));
+        responseContentTypes(mapping, schema)
+                .forEach(contentType -> content.put(contentType, schema));
         return new ApiResponse(status, "Success", content);
     }
 
@@ -67,14 +69,17 @@ final class HandlerResponseResolver {
                 .map(ClassUtils::getUserClass)
                 .flatMap(type -> Arrays.stream(type.getMethods()))
                 .filter(method -> method.isAnnotationPresent(ExceptionHandler.class))
-                .flatMap(method -> Arrays.stream(method.getAnnotationsByType(MuonicaResponse.class)))
+                .flatMap(
+                        method -> Arrays.stream(method.getAnnotationsByType(MuonicaResponse.class)))
                 .map(response -> declaredResponse(response, null))
                 .forEach(response -> responses.putIfAbsent(response.statusCode(), response));
         return List.copyOf(responses.values());
     }
 
-    private static <A extends Annotation> void addAdviceBeans(ApplicationContext applicationContext,
-            Map<String, Object> adviceBeans, Class<A> annotationType) {
+    private static <A extends Annotation> void addAdviceBeans(
+            ApplicationContext applicationContext,
+            Map<String, Object> adviceBeans,
+            Class<A> annotationType) {
         Map<String, Object> beans = applicationContext.getBeansWithAnnotation(annotationType);
         if (beans != null) {
             adviceBeans.putAll(beans);
@@ -84,12 +89,16 @@ final class HandlerResponseResolver {
     private ApiResponse declaredResponse(MuonicaResponse response, RequestMappingInfo mapping) {
         String code = Integer.toString(response.status());
         ApiSchema body = response.body() == Void.class ? null : schemas.resolve(response.body());
-        Map<String, ApiSchema> content = body == null
-                ? Map.of()
-                : Map.of(responseContentType(response, body, mapping), body);
+        Map<String, ApiSchema> content =
+                body == null
+                        ? Map.of()
+                        : Map.of(responseContentType(response, body, mapping), body);
         Map<String, ApiHeader> headers = new LinkedHashMap<>();
         for (MuonicaResponseHeader header : response.headers()) {
-            headers.put(header.name(), new ApiHeader(blankToNull(header.description()), schemas.resolve(header.schema())));
+            headers.put(
+                    header.name(),
+                    new ApiHeader(
+                            blankToNull(header.description()), schemas.resolve(header.schema())));
         }
         return new ApiResponse(code, response.description(), content, headers);
     }
@@ -99,24 +108,29 @@ final class HandlerResponseResolver {
         if (status == null) {
             return "200";
         }
-        HttpStatus code = status.code() != HttpStatus.INTERNAL_SERVER_ERROR ? status.code() : status.value();
+        HttpStatus code =
+                status.code() != HttpStatus.INTERNAL_SERVER_ERROR ? status.code() : status.value();
         return Integer.toString(code.value());
     }
 
     private static List<String> responseContentTypes(RequestMappingInfo mapping, ApiSchema schema) {
-        List<String> types = mapping == null
-                ? List.of()
-                : mapping.getProducesCondition().getProducibleMediaTypes().stream()
-                        .map(Object::toString)
-                        .sorted()
-                        .toList();
+        List<String> types =
+                mapping == null
+                        ? List.of()
+                        : mapping.getProducesCondition().getProducibleMediaTypes().stream()
+                                .map(Object::toString)
+                                .sorted()
+                                .toList();
         if (!types.isEmpty()) {
             return types;
         }
-        return "binary".equals(schema.format()) ? List.of("application/octet-stream") : List.of("application/json");
+        return "binary".equals(schema.format())
+                ? List.of("application/octet-stream")
+                : List.of("application/json");
     }
 
-    private static String responseContentType(MuonicaResponse response, ApiSchema schema, RequestMappingInfo mapping) {
+    private static String responseContentType(
+            MuonicaResponse response, ApiSchema schema, RequestMappingInfo mapping) {
         if (!response.contentType().isBlank()) {
             return response.contentType();
         }

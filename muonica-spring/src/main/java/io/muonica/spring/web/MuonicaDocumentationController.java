@@ -16,7 +16,8 @@ public final class MuonicaDocumentationController {
     private final MuonicaWebProperties webProperties;
     private final OpenApiExporter openApiExporter = new OpenApiExporter();
 
-    public MuonicaDocumentationController(MuonicaEndpointScanner scanner, MuonicaWebProperties webProperties) {
+    public MuonicaDocumentationController(
+            MuonicaEndpointScanner scanner, MuonicaWebProperties webProperties) {
         this.scanner = scanner;
         this.webProperties = webProperties;
     }
@@ -31,8 +32,12 @@ public final class MuonicaDocumentationController {
     }
 
     @ResponseBody
-    public ApiProject api() { return scanner.scan(); }
+    public ApiProject api() {
+        return scanner.scan();
+    }
 
     @ResponseBody
-    public Map<String, Object> openapi() { return openApiExporter.export(scanner.scan()); }
+    public Map<String, Object> openapi() {
+        return openApiExporter.export(scanner.scan());
+    }
 }

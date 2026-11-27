@@ -11,23 +11,31 @@ function storageOrDefault(storage) {
 }
 
 export function normalizeBearerToken(value = "") {
-    return String(value).trim().replace(/^Bearer\s+/i, "");
+    return String(value)
+        .trim()
+        .replace(/^Bearer\s+/i, "");
 }
 
 export function loadAuthorization(storage = storageOrDefault()) {
     if (!storage) return {};
     try {
         const parsed = JSON.parse(storage.getItem(AUTH_STORAGE_KEY) || "{}");
-        return Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === "string"));
+        return Object.fromEntries(
+            Object.entries(parsed).filter(
+                ([, value]) => typeof value === "string",
+            ),
+        );
     } catch {
         return {};
     }
 }
 
 export function saveAuthorization(values, storage = storageOrDefault()) {
-    const sanitized = Object.fromEntries(Object.entries(values || {})
-        .map(([name, value]) => [name, String(value || "").trim()])
-        .filter(([, value]) => value));
+    const sanitized = Object.fromEntries(
+        Object.entries(values || {})
+            .map(([name, value]) => [name, String(value || "").trim()])
+            .filter(([, value]) => value),
+    );
     try {
         storage?.setItem(AUTH_STORAGE_KEY, JSON.stringify(sanitized));
     } catch {
@@ -55,7 +63,10 @@ function schemeLocation(scheme) {
 
 function schemeValue(scheme, value) {
     if (!value) return "";
-    if (schemeType(scheme) === "HTTP" && String(scheme.scheme || "").toLowerCase() === "bearer") {
+    if (
+        schemeType(scheme) === "HTTP" &&
+        String(scheme.scheme || "").toLowerCase() === "bearer"
+    ) {
         const token = normalizeBearerToken(value);
         return token ? `Bearer ${token}` : "";
     }
@@ -105,8 +116,16 @@ export function securityGroupsFor(endpoint) {
     return Array.isArray(requirements[0]) ? requirements : [requirements];
 }
 
-export function authorizationForEndpoint(endpoint, project, values = {}, basePath = endpoint?.path || "", securityGroupIndex = 0) {
-    const schemes = Object.fromEntries((project?.securitySchemes || []).map(scheme => [scheme.name, scheme]));
+export function authorizationForEndpoint(
+    endpoint,
+    project,
+    values = {},
+    basePath = endpoint?.path || "",
+    securityGroupIndex = 0,
+) {
+    const schemes = Object.fromEntries(
+        (project?.securitySchemes || []).map((scheme) => [scheme.name, scheme]),
+    );
     let path = basePath;
     const headers = {};
     const cookies = [];
@@ -118,7 +137,8 @@ export function authorizationForEndpoint(endpoint, project, values = {}, basePat
         if (!resolved) continue;
         const parameterName = scheme.parameterName || "Authorization";
         const location = schemeLocation(scheme);
-        if (location === "QUERY") path = appendQuery(path, parameterName, resolved);
+        if (location === "QUERY")
+            path = appendQuery(path, parameterName, resolved);
         else if (location === "COOKIE") {
             cookies.push({ name: parameterName, value: resolved });
             setCookie(parameterName, resolved);
@@ -127,7 +147,11 @@ export function authorizationForEndpoint(endpoint, project, values = {}, basePat
     return { path, headers, cookies };
 }
 
-export function endpointParametersForRequest(endpoint, values = {}, basePath = endpoint?.path || "") {
+export function endpointParametersForRequest(
+    endpoint,
+    values = {},
+    basePath = endpoint?.path || "",
+) {
     let path = basePath;
     const headers = {};
     const cookies = [];
@@ -135,7 +159,8 @@ export function endpointParametersForRequest(endpoint, values = {}, basePath = e
         const value = parameterValue(values, parameter);
         if (!value) continue;
         const location = String(parameter.location || "").toUpperCase();
-        if (location === "QUERY") path = appendQuery(path, parameter.name, value);
+        if (location === "QUERY")
+            path = appendQuery(path, parameter.name, value);
         else if (location === "HEADER") headers[parameter.name] = value;
         else if (location === "COOKIE") {
             cookies.push({ name: parameter.name, value });
@@ -145,20 +170,43 @@ export function endpointParametersForRequest(endpoint, values = {}, basePath = e
 }
 
 export async function loadProject() {
-    const response = await fetch(API_URL, { headers: { Accept: "application/json" } });
+    const response = await fetch(API_URL, {
+        headers: { Accept: "application/json" },
+    });
     if (!response.ok) {
         throw new Error(`Documentation request failed (${response.status})`);
     }
     return response.json();
 }
 
-export async function sendEndpointRequest(method, path, body, contentType, endpoint, project, authorization = {}, parameterValues = {}, securityGroupIndex = 0, serverUrl) {
+export async function sendEndpointRequest(
+    method,
+    path,
+    body,
+    contentType,
+    endpoint,
+    project,
+    authorization = {},
+    parameterValues = {},
+    securityGroupIndex = 0,
+    serverUrl,
+) {
     const headers = { Accept: "application/json" };
     const hasBody = body !== undefined && body !== null && body !== "";
-    const requestParameters = endpointParametersForRequest(endpoint, parameterValues, path);
+    const requestParameters = endpointParametersForRequest(
+        endpoint,
+        parameterValues,
+        path,
+    );
     path = requestParameters.path || path;
     Object.assign(headers, requestParameters.headers);
-    const requestAuthorization = authorizationForEndpoint(endpoint, project, authorization, path, securityGroupIndex);
+    const requestAuthorization = authorizationForEndpoint(
+        endpoint,
+        project,
+        authorization,
+        path,
+        securityGroupIndex,
+    );
     path = requestAuthorization.path || path;
     Object.assign(headers, requestAuthorization.headers);
 
@@ -168,10 +216,16 @@ export async function sendEndpointRequest(method, path, body, contentType, endpo
         headers["Content-Type"] = contentType;
     }
 
-    requestParameters.cookies.forEach(cookie => setCookie(cookie.name, cookie.value));
+    requestParameters.cookies.forEach((cookie) =>
+        setCookie(cookie.name, cookie.value),
+    );
     try {
-        const baseUrl = String(serverUrl || "").trim().replace(/\/+$/, "");
-        const requestUrl = baseUrl ? `${baseUrl}${path.startsWith("/") ? path : `/${path}`}` : path;
+        const baseUrl = String(serverUrl || "")
+            .trim()
+            .replace(/\/+$/, "");
+        const requestUrl = baseUrl
+            ? `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`
+            : path;
         const response = await fetch(requestUrl, {
             method,
             headers,
@@ -179,15 +233,15 @@ export async function sendEndpointRequest(method, path, body, contentType, endpo
             // Do not attach cross-origin cookies: doing so unnecessarily requires
             // credentialed CORS and breaks otherwise valid remote API requests.
             credentials: "same-origin",
-            ...(hasBody ? { body } : {})
+            ...(hasBody ? { body } : {}),
         });
 
         return {
             response,
-            text: await response.text()
+            text: await response.text(),
         };
     } finally {
-        requestParameters.cookies.forEach(cookie => clearCookie(cookie.name));
+        requestParameters.cookies.forEach((cookie) => clearCookie(cookie.name));
     }
 }
 
@@ -198,7 +252,11 @@ export function endpointKey(groupIndex, endpointIndex) {
 export function allEndpoints(project) {
     return (project.groups ?? []).flatMap((group, groupIndex) =>
         (group.endpoints ?? []).map((endpoint, endpointIndex) => ({
-            group, groupIndex, endpoint, endpointIndex, key: endpointKey(groupIndex, endpointIndex)
-        }))
+            group,
+            groupIndex,
+            endpoint,
+            endpointIndex,
+            key: endpointKey(groupIndex, endpointIndex),
+        })),
     );
 }

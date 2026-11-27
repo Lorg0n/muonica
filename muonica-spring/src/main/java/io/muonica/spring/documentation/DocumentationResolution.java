@@ -5,7 +5,8 @@ import io.muonica.core.model.documentation.DocumentationWarning;
 import java.util.List;
 
 /** Raw documentation blocks and non-fatal diagnostics for one annotated source. */
-public record DocumentationResolution(List<DocumentationBlock> blocks, List<DocumentationWarning> warnings) {
+public record DocumentationResolution(
+        List<DocumentationBlock> blocks, List<DocumentationWarning> warnings) {
     public DocumentationResolution {
         blocks = List.copyOf(blocks);
         warnings = List.copyOf(warnings);

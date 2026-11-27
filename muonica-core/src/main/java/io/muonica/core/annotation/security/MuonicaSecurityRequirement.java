@@ -9,4 +9,6 @@ import java.lang.annotation.Target;
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @Repeatable(MuonicaSecurityRequirements.class)
-public @interface MuonicaSecurityRequirement { String[] value(); }
+public @interface MuonicaSecurityRequirement {
+    String[] value();
+}

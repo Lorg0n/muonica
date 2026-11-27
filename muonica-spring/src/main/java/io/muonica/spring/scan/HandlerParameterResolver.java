@@ -54,45 +54,77 @@ final class HandlerParameterResolver {
     private ApiParameter parameter(Parameter parameter) {
         PathVariable path = parameter.getAnnotation(PathVariable.class);
         if (path != null) {
-            return parameter(name(path.name(), path.value(), parameter), ApiParameter.ParameterLocation.PATH, true, parameter);
+            return parameter(
+                    name(path.name(), path.value(), parameter),
+                    ApiParameter.ParameterLocation.PATH,
+                    true,
+                    parameter);
         }
         RequestParam query = parameter.getAnnotation(RequestParam.class);
         if (query != null) {
-            return parameter(name(query.name(), query.value(), parameter), ApiParameter.ParameterLocation.QUERY, query.required(), parameter);
+            return parameter(
+                    name(query.name(), query.value(), parameter),
+                    ApiParameter.ParameterLocation.QUERY,
+                    query.required(),
+                    parameter);
         }
         RequestHeader header = parameter.getAnnotation(RequestHeader.class);
         if (header != null) {
-            return parameter(name(header.name(), header.value(), parameter), ApiParameter.ParameterLocation.HEADER, header.required(), parameter);
+            return parameter(
+                    name(header.name(), header.value(), parameter),
+                    ApiParameter.ParameterLocation.HEADER,
+                    header.required(),
+                    parameter);
         }
         CookieValue cookie = parameter.getAnnotation(CookieValue.class);
         if (cookie != null) {
-            return parameter(name(cookie.name(), cookie.value(), parameter), ApiParameter.ParameterLocation.COOKIE, cookie.required(), parameter);
+            return parameter(
+                    name(cookie.name(), cookie.value(), parameter),
+                    ApiParameter.ParameterLocation.COOKIE,
+                    cookie.required(),
+                    parameter);
         }
         return null;
     }
 
-    private ApiParameter parameter(String name, ApiParameter.ParameterLocation location, boolean required, Parameter source) {
+    private ApiParameter parameter(
+            String name,
+            ApiParameter.ParameterLocation location,
+            boolean required,
+            Parameter source) {
         ApiSchema schema = schemas.resolve(source.getParameterizedType(), source);
-        return new ApiParameter(name, location, required || location == ApiParameter.ParameterLocation.PATH, schema.description(), schema);
+        return new ApiParameter(
+                name,
+                location,
+                required || location == ApiParameter.ParameterLocation.PATH,
+                schema.description(),
+                schema);
     }
 
     private ApiRequest requestBody(Parameter parameter, RequestMappingInfo mapping) {
         RequestBody annotation = parameter.getAnnotation(RequestBody.class);
         Map<String, ApiSchema> content = new LinkedHashMap<>();
-        requestContentTypes(mapping).forEach(type -> content.put(type, schemas.resolve(parameter.getParameterizedType(), parameter)));
+        requestContentTypes(mapping)
+                .forEach(type ->
+                        content.put(
+                                type,
+                                schemas.resolve(parameter.getParameterizedType(), parameter)));
         return new ApiRequest(annotation.required(), null, content);
     }
 
     private ApiRequest multipartRequest(Parameter parameter, ApiRequest current) {
         RequestPart annotation = parameter.getAnnotation(RequestPart.class);
         String name = name(annotation.name(), annotation.value(), parameter);
-        ApiSchema currentSchema = current == null ? null : current.content().get("multipart/form-data");
-        Map<String, ApiSchema> properties = currentSchema == null
-                ? new LinkedHashMap<>()
-                : new LinkedHashMap<>(currentSchema.properties());
-        List<String> requiredProperties = currentSchema == null
-                ? new ArrayList<>()
-                : new ArrayList<>(currentSchema.requiredProperties());
+        ApiSchema currentSchema =
+                current == null ? null : current.content().get("multipart/form-data");
+        Map<String, ApiSchema> properties =
+                currentSchema == null
+                        ? new LinkedHashMap<>()
+                        : new LinkedHashMap<>(currentSchema.properties());
+        List<String> requiredProperties =
+                currentSchema == null
+                        ? new ArrayList<>()
+                        : new ArrayList<>(currentSchema.requiredProperties());
 
         properties.put(name, schemas.resolve(parameter.getParameterizedType(), parameter));
         if (annotation.required() && !requiredProperties.contains(name)) {
@@ -105,10 +137,11 @@ final class HandlerParameterResolver {
     }
 
     private static List<String> requestContentTypes(RequestMappingInfo mapping) {
-        List<String> types = mapping.getConsumesCondition().getConsumableMediaTypes().stream()
-                .map(Object::toString)
-                .sorted()
-                .toList();
+        List<String> types =
+                mapping.getConsumesCondition().getConsumableMediaTypes().stream()
+                        .map(Object::toString)
+                        .sorted()
+                        .toList();
         return types.isEmpty() ? List.of("application/json") : types;
     }
 
@@ -131,8 +164,11 @@ final class HandlerParameterResolver {
         }
         return java.util.stream.Stream.of(parameter.getAnnotations())
                 .map(annotation -> annotation.annotationType().getName())
-                .anyMatch(annotation -> annotation.equals("org.springframework.security.core.annotation.AuthenticationPrincipal")
-                        || annotation.equals("org.springframework.security.core.annotation.CurrentSecurityContext"));
+                .anyMatch(annotation ->
+                        annotation.equals(
+                                        "org.springframework.security.core.annotation.AuthenticationPrincipal")
+                                || annotation.equals(
+                                        "org.springframework.security.core.annotation.CurrentSecurityContext"));
     }
 
     record Resolution(List<ApiParameter> parameters, ApiRequest request) {

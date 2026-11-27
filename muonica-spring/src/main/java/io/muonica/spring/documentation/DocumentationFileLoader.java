@@ -18,7 +18,10 @@ public final class DocumentationFileLoader {
 
     public String load(String location) {
         if (!location.startsWith("classpath:")) {
-            throw new DocumentationException("UNSUPPORTED_RESOURCE", location, null,
+            throw new DocumentationException(
+                    "UNSUPPORTED_RESOURCE",
+                    location,
+                    null,
                     "Only classpath: documentation resources are supported");
         }
         return cache.computeIfAbsent(location, this::read);
@@ -27,13 +30,16 @@ public final class DocumentationFileLoader {
     private String read(String location) {
         Resource resource = resourceLoader.getResource(location);
         if (!resource.exists()) {
-            throw new DocumentationException("MISSING_RESOURCE", location, null,
-                    "Documentation resource was not found");
+            throw new DocumentationException(
+                    "MISSING_RESOURCE", location, null, "Documentation resource was not found");
         }
         try (var input = resource.getInputStream()) {
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException exception) {
-            throw new DocumentationException("RESOURCE_READ_ERROR", location, null,
+            throw new DocumentationException(
+                    "RESOURCE_READ_ERROR",
+                    location,
+                    null,
                     "Documentation resource could not be read: " + exception.getMessage());
         }
     }

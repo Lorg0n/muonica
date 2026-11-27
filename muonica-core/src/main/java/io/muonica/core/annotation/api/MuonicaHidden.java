@@ -8,4 +8,4 @@ import java.lang.annotation.Target;
 /** Excludes a controller or handler from generated Muonica documentation. */
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
-public @interface MuonicaHidden { }
+public @interface MuonicaHidden {}

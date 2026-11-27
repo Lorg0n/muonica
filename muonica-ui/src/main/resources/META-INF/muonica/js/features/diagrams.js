@@ -11,7 +11,9 @@ export function renderDiagram(button) {
     output.classList.remove("hidden");
     output.innerHTML = "";
     return Promise.resolve(render(source, output))
-        .then(() => { button.textContent = "Rendered"; })
+        .then(() => {
+            button.textContent = "Rendered";
+        })
         .catch(() => {
             output.classList.add("hidden");
             button.textContent = "Source shown below";

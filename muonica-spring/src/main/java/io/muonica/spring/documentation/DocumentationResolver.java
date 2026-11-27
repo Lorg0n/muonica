@@ -18,9 +18,13 @@ public final class DocumentationResolver {
     private final DocumentationFileLoader fileLoader;
     private final DocumentationParser parser;
     private final boolean strict;
-    private final ConcurrentMap<String, List<DocumentationBlock>> parsedFiles = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, List<DocumentationBlock>> parsedFiles =
+            new ConcurrentHashMap<>();
 
-    public DocumentationResolver(DocumentationFileLoader fileLoader, DocumentationParser parser, Environment environment) {
+    public DocumentationResolver(
+            DocumentationFileLoader fileLoader,
+            DocumentationParser parser,
+            Environment environment) {
         this.fileLoader = fileLoader;
         this.parser = parser;
         this.strict = environment.getProperty("muonica.documentation.strict", Boolean.class, true);
@@ -30,7 +34,8 @@ public final class DocumentationResolver {
         if (source == null) return DocumentationResolution.empty();
         List<DocumentationBlock> blocks = new ArrayList<>();
         List<DocumentationWarning> warnings = new ArrayList<>();
-        for (MuonicaDocumentation annotation : source.getAnnotationsByType(MuonicaDocumentation.class)) {
+        for (MuonicaDocumentation annotation :
+                source.getAnnotationsByType(MuonicaDocumentation.class)) {
             try {
                 List<DocumentationBlock> resolved = resolveAnnotation(annotation, source);
                 List<DocumentationBlock> pending = new ArrayList<>();
@@ -38,8 +43,14 @@ public final class DocumentationResolver {
                     if (block.type().equals("slot")) {
                         DocumentationBlock first = firstDuplicate(blocks, pending, block);
                         if (first != null) {
-                            throw new DocumentationException("DUPLICATE_SLOT", source(block, sourceName(source)), line(block),
-                                    duplicateMessage(String.valueOf(block.attributes().get("name")), first, block));
+                            throw new DocumentationException(
+                                    "DUPLICATE_SLOT",
+                                    source(block, sourceName(source)),
+                                    line(block),
+                                    duplicateMessage(
+                                            String.valueOf(block.attributes().get("name")),
+                                            first,
+                                            block));
                         }
                     }
                     pending.add(block);
@@ -47,36 +58,57 @@ public final class DocumentationResolver {
                 blocks.addAll(pending);
             } catch (DocumentationException exception) {
                 if (strict) throw exception;
-                warnings.add(new DocumentationWarning(exception.type(), exception.resource(), exception.line(), exception.getMessage()));
+                warnings.add(
+                        new DocumentationWarning(
+                                exception.type(),
+                                exception.resource(),
+                                exception.line(),
+                                exception.getMessage()));
             }
         }
         return new DocumentationResolution(blocks, warnings);
     }
 
     /** Resolves one standalone project page from inline Markdown or a classpath resource. */
-    public DocumentationResolution resolvePage(io.muonica.spring.config.MuonicaDocumentation.Page page) {
+    public DocumentationResolution resolvePage(
+            io.muonica.spring.config.MuonicaDocumentation.Page page) {
         String sourceName = "MuonicaDocumentation page '" + page.title() + "'";
         try {
             if (page.title().isBlank()) {
-                throw new DocumentationException("INVALID_PAGE_TITLE", sourceName, null,
+                throw new DocumentationException(
+                        "INVALID_PAGE_TITLE",
+                        sourceName,
+                        null,
                         "MuonicaDocumentation page title must not be blank");
             }
             boolean hasContent = !page.content().isBlank();
             boolean hasFile = !page.file().isBlank();
             if (hasContent == hasFile) {
-                throw new DocumentationException("INVALID_PAGE_SOURCE", sourceName, null,
+                throw new DocumentationException(
+                        "INVALID_PAGE_SOURCE",
+                        sourceName,
+                        null,
                         "Exactly one of MuonicaDocumentation page content or file must be specified");
             }
-            List<DocumentationBlock> blocks = hasFile
-                    ? parsedFiles.computeIfAbsent(page.file(), location -> parser.parse(fileLoader.load(location), location))
-                    : parser.parse(page.content(), sourceName);
+            List<DocumentationBlock> blocks =
+                    hasFile
+                            ? parsedFiles.computeIfAbsent(
+                                    page.file(),
+                                    location -> parser.parse(fileLoader.load(location), location))
+                            : parser.parse(page.content(), sourceName);
             return new DocumentationResolution(blocks, List.of());
         } catch (DocumentationException exception) {
             if (strict) {
                 throw exception;
             }
-            return new DocumentationResolution(List.of(), List.of(
-                    new DocumentationWarning(exception.type(), exception.resource(), exception.line(), exception.getMessage())));
+            return new DocumentationResolution(
+                    List.of(),
+                    List.of(
+                            new DocumentationWarning(
+                                    exception.type(),
+                                    exception.resource(),
+                                    exception.line(),
+                                    exception.getMessage())));
         }
     }
 
@@ -84,40 +116,55 @@ public final class DocumentationResolver {
         return strict;
     }
 
-    private List<DocumentationBlock> resolveAnnotation(MuonicaDocumentation annotation, AnnotatedElement source) {
+    private List<DocumentationBlock> resolveAnnotation(
+            MuonicaDocumentation annotation, AnnotatedElement source) {
         boolean hasContent = !annotation.content().isBlank();
         boolean hasFile = !annotation.file().isBlank();
         if (!hasContent && !hasFile && !annotation.inherit()) return List.of();
         String sourceName = sourceName(source);
         if (hasContent == hasFile) {
-            throw new DocumentationException("INVALID_SOURCE", sourceName, null,
+            throw new DocumentationException(
+                    "INVALID_SOURCE",
+                    sourceName,
+                    null,
                     "Exactly one of MuonicaDocumentation.content or file must be specified");
         }
         if (hasFile) {
             if (annotation.type() != MuonicaDocumentation.Type.MARKDOWN) {
-                throw new DocumentationException("INVALID_FILE_TYPE", annotation.file(), null,
+                throw new DocumentationException(
+                        "INVALID_FILE_TYPE",
+                        annotation.file(),
+                        null,
                         "Documentation files must use type MARKDOWN");
             }
-            return parsedFiles.computeIfAbsent(annotation.file(), location -> parser.parse(fileLoader.load(location), location));
+            return parsedFiles.computeIfAbsent(
+                    annotation.file(),
+                    location -> parser.parse(fileLoader.load(location), location));
         }
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put("source", sourceName);
         if (!annotation.title().isBlank()) attributes.put("title", annotation.title());
         if (!annotation.language().isBlank()) attributes.put("language", annotation.language());
-        if (annotation.type() == MuonicaDocumentation.Type.NOTICE) attributes.put("level", annotation.noticeLevel().name().toLowerCase());
+        if (annotation.type() == MuonicaDocumentation.Type.NOTICE)
+            attributes.put("level", annotation.noticeLevel().name().toLowerCase());
         if (annotation.type() == MuonicaDocumentation.Type.MERMAID) {
             attributes.put("renderer", "mermaid");
             return List.of(new DocumentationBlock("diagram", annotation.content(), attributes));
         }
-        return List.of(new DocumentationBlock(annotation.type().name().toLowerCase(), annotation.content(), attributes));
+        return List.of(
+                new DocumentationBlock(
+                        annotation.type().name().toLowerCase(), annotation.content(), attributes));
     }
 
     private static boolean isSameSlot(DocumentationBlock left, DocumentationBlock right) {
-        return left.type().equals("slot") && right.type().equals("slot")
+        return left.type().equals("slot")
+                && right.type().equals("slot")
                 && left.attributes().get("name").equals(right.attributes().get("name"));
     }
 
-    private static DocumentationBlock firstDuplicate(List<DocumentationBlock> blocks, List<DocumentationBlock> pending,
+    private static DocumentationBlock firstDuplicate(
+            List<DocumentationBlock> blocks,
+            List<DocumentationBlock> pending,
             DocumentationBlock block) {
         for (DocumentationBlock existing : blocks) {
             if (isSameSlot(existing, block)) return existing;
@@ -138,9 +185,15 @@ public final class DocumentationResolver {
         return source == null ? fallback : source.toString();
     }
 
-    private static String duplicateMessage(String name, DocumentationBlock first, DocumentationBlock duplicate) {
-        return "Duplicate slot '" + name + "' was ignored. First declaration: " + declaration(first)
-                + ". Duplicate declaration: " + declaration(duplicate) + ".";
+    private static String duplicateMessage(
+            String name, DocumentationBlock first, DocumentationBlock duplicate) {
+        return "Duplicate slot '"
+                + name
+                + "' was ignored. First declaration: "
+                + declaration(first)
+                + ". Duplicate declaration: "
+                + declaration(duplicate)
+                + ".";
     }
 
     private static String declaration(DocumentationBlock block) {

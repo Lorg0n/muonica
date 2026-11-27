@@ -13,10 +13,13 @@ function storageOrDefault(storage) {
 }
 
 export function clampSidebarWidth(value) {
-    if (value === null || value === undefined || value === "") return SIDEBAR_WIDTH_DEFAULT;
+    if (value === null || value === undefined || value === "")
+        return SIDEBAR_WIDTH_DEFAULT;
     const width = Number(value);
     if (!Number.isFinite(width)) return SIDEBAR_WIDTH_DEFAULT;
-    return Math.round(Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, width)));
+    return Math.round(
+        Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, width)),
+    );
 }
 
 export function loadSidebarWidth(storage = storageOrDefault()) {

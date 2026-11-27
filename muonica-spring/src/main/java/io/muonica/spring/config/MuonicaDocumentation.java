@@ -28,15 +28,32 @@ public final class MuonicaDocumentation {
         return new Builder();
     }
 
-    public String title() { return title; }
-    public String version() { return version; }
-    public String description() { return description; }
-    public List<ApiServer> servers() { return servers; }
-    public List<Page> pages() { return pages; }
-    public List<ApiSecurityScheme> securitySchemes() { return securitySchemes; }
+    public String title() {
+        return title;
+    }
+
+    public String version() {
+        return version;
+    }
+
+    public String description() {
+        return description;
+    }
+
+    public List<ApiServer> servers() {
+        return servers;
+    }
+
+    public List<Page> pages() {
+        return pages;
+    }
+
+    public List<ApiSecurityScheme> securitySchemes() {
+        return securitySchemes;
+    }
 
     /** A standalone page backed by inline Markdown or a resource location. */
-    public record Page(String title, String content, String file) { }
+    public record Page(String title, String content, String file) {}
 
     public static final class Builder {
         private String title;
@@ -69,8 +86,14 @@ public final class MuonicaDocumentation {
         }
 
         public Builder bearerAuth(String name, String bearerFormat) {
-            securitySchemes.add(new ApiSecurityScheme(name, ApiSecurityScheme.Type.HTTP, "bearer", bearerFormat,
-                    "Authorization", ApiParameter.ParameterLocation.HEADER));
+            securitySchemes.add(
+                    new ApiSecurityScheme(
+                            name,
+                            ApiSecurityScheme.Type.HTTP,
+                            "bearer",
+                            bearerFormat,
+                            "Authorization",
+                            ApiParameter.ParameterLocation.HEADER));
             return this;
         }
 
@@ -78,16 +101,35 @@ public final class MuonicaDocumentation {
             return apiKeyAuth(name, parameterName, ApiParameter.ParameterLocation.HEADER);
         }
 
-        public Builder apiKeyAuth(String name, String parameterName, ApiParameter.ParameterLocation parameterLocation) {
-            securitySchemes.add(new ApiSecurityScheme(name, ApiSecurityScheme.Type.API_KEY, null, null,
-                    parameterName, parameterLocation));
+        public Builder apiKeyAuth(
+                String name,
+                String parameterName,
+                ApiParameter.ParameterLocation parameterLocation) {
+            securitySchemes.add(
+                    new ApiSecurityScheme(
+                            name,
+                            ApiSecurityScheme.Type.API_KEY,
+                            null,
+                            null,
+                            parameterName,
+                            parameterLocation));
             return this;
         }
 
-        public Builder httpAuth(String name, String scheme, String bearerFormat, String parameterName,
+        public Builder httpAuth(
+                String name,
+                String scheme,
+                String bearerFormat,
+                String parameterName,
                 ApiParameter.ParameterLocation parameterLocation) {
-            securitySchemes.add(new ApiSecurityScheme(name, ApiSecurityScheme.Type.HTTP, scheme, bearerFormat,
-                    parameterName, parameterLocation));
+            securitySchemes.add(
+                    new ApiSecurityScheme(
+                            name,
+                            ApiSecurityScheme.Type.HTTP,
+                            scheme,
+                            bearerFormat,
+                            parameterName,
+                            parameterLocation));
             return this;
         }
 

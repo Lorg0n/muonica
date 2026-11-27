@@ -1,17 +1,32 @@
-import {copyIcon, documentationBadges, methodBadge} from "./components/common.js";
-import {parameterKey, securityGroupsFor} from "./api.js";
-import {escapeHtml} from "./lib/html.js";
-import {SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, clampSidebarWidth} from "./state/sidebar.js";
+import {
+    copyIcon,
+    documentationBadges,
+    methodBadge,
+} from "./components/common.js";
+import { parameterKey, securityGroupsFor } from "./api.js";
+import { escapeHtml } from "./lib/html.js";
+import {
+    SIDEBAR_WIDTH_MAX,
+    SIDEBAR_WIDTH_MIN,
+    clampSidebarWidth,
+} from "./state/sidebar.js";
 
-export {escapeHtml};
+export { escapeHtml };
 
 function tableOfContents() {
     return `<nav class="table-of-contents aside-card" data-table-of-contents aria-label="On this page" hidden></nav>`;
 }
 
 function metadataValue(schema, value) {
-    if (typeof value === "string" && (schema.type === "array" || schema.type === "object")) {
-        try { return JSON.parse(value); } catch (_) { /* Preserve invalid examples as text. */ }
+    if (
+        typeof value === "string" &&
+        (schema.type === "array" || schema.type === "object")
+    ) {
+        try {
+            return JSON.parse(value);
+        } catch (_) {
+            /* Preserve invalid examples as text. */
+        }
     }
     return value;
 }
@@ -24,19 +39,25 @@ function schemaType(schema) {
 
 function schemaDisplayType(schema) {
     if (!schema) return "unknown";
-    if (schema.type === "array") return `array<${schemaDisplayType(schema.items)}>`;
+    if (schema.type === "array")
+        return `array<${schemaDisplayType(schema.items)}>`;
     return schemaType(schema);
 }
 
 function schemaConstraints(schema) {
     if (!schema) return [];
     const constraints = [];
-    if (schema.enumValues?.length) constraints.push(`enum: ${schema.enumValues.join(", ")}`);
-    if (schema.minLength !== null && schema.minLength !== undefined) constraints.push(`min length: ${schema.minLength}`);
-    if (schema.maxLength !== null && schema.maxLength !== undefined) constraints.push(`max length: ${schema.maxLength}`);
+    if (schema.enumValues?.length)
+        constraints.push(`enum: ${schema.enumValues.join(", ")}`);
+    if (schema.minLength !== null && schema.minLength !== undefined)
+        constraints.push(`min length: ${schema.minLength}`);
+    if (schema.maxLength !== null && schema.maxLength !== undefined)
+        constraints.push(`max length: ${schema.maxLength}`);
     if (schema.pattern) constraints.push(`pattern: ${schema.pattern}`);
-    if (schema.minimum !== null && schema.minimum !== undefined) constraints.push(`min: ${schema.minimum}`);
-    if (schema.maximum !== null && schema.maximum !== undefined) constraints.push(`max: ${schema.maximum}`);
+    if (schema.minimum !== null && schema.minimum !== undefined)
+        constraints.push(`min: ${schema.minimum}`);
+    if (schema.maximum !== null && schema.maximum !== undefined)
+        constraints.push(`max: ${schema.maximum}`);
     return constraints;
 }
 
@@ -44,9 +65,10 @@ function schemaPropertyList(schema, depth = 0) {
     const properties = Object.entries(schema?.properties || {});
     if (!properties.length || depth > 7) return "";
     const required = new Set(schema.requiredProperties || []);
-    return `<ul class="schema-property-list">${properties.map(([name, property]) => {
-        const constraints = schemaConstraints(property);
-        return `<li class="schema-property">
+    return `<ul class="schema-property-list">${properties
+        .map(([name, property]) => {
+            const constraints = schemaConstraints(property);
+            return `<li class="schema-property">
             <div class="schema-property-row">
                 <code class="schema-property-name">${escapeHtml(name)}</code>
                 <span class="schema-property-type">${escapeHtml(schemaDisplayType(property))}</span>
@@ -56,7 +78,8 @@ function schemaPropertyList(schema, depth = 0) {
             ${constraints.length ? `<p class="schema-constraints">${escapeHtml(constraints.join(" · "))}</p>` : ""}
             ${schemaPropertyList(property, depth + 1)}
         </li>`;
-    }).join("")}</ul>`;
+        })
+        .join("")}</ul>`;
 }
 
 function schemaMatches(name, schema, term, depth = 0) {
@@ -64,14 +87,20 @@ function schemaMatches(name, schema, term, depth = 0) {
     if (!schema) return false;
     if (name.toLowerCase().includes(term)) return true;
     if (depth > 7) return false;
-    return Object.entries(schema?.properties || {}).some(([propertyName, property]) =>
-        propertyName.toLowerCase().includes(term) || schemaMatches("", property, term, depth + 1))
-        || schemaMatches("", schema?.items, term, depth + 1);
+    return (
+        Object.entries(schema?.properties || {}).some(
+            ([propertyName, property]) =>
+                propertyName.toLowerCase().includes(term) ||
+                schemaMatches("", property, term, depth + 1),
+        ) || schemaMatches("", schema?.items, term, depth + 1)
+    );
 }
 
 function schemaNavigation(schemas = {}, query = "", state = {}) {
     const term = query.trim().toLowerCase();
-    const entries = Object.entries(schemas).filter(([name, schema]) => schemaMatches(name, schema, term));
+    const entries = Object.entries(schemas).filter(([name, schema]) =>
+        schemaMatches(name, schema, term),
+    );
     if (!entries.length) return "";
     return `<details class="schemas-section" data-schema-section${state.schemasOpen ? " open" : ""}>
         <summary><span class="eyebrow">Schemas</span><span class="schemas-count">${entries.length}</span><svg class="schemas-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -116,7 +145,8 @@ function schemaPage(name, schema, schemas) {
 }
 
 function defaultPathValue(parameter) {
-    if (parameter.schema?.format === "uuid") return "00000000-0000-0000-0000-000000000000";
+    if (parameter.schema?.format === "uuid")
+        return "00000000-0000-0000-0000-000000000000";
     const name = (parameter.name || "value").toLowerCase();
     if (name === "batchid") return "batch_8f2ac1";
     if (name === "id" || name.endsWith("id")) return "1";
@@ -125,46 +155,84 @@ function defaultPathValue(parameter) {
 
 function parameterValue(parameterValues, parameter) {
     const key = parameterKey(parameter);
-    if (Object.prototype.hasOwnProperty.call(parameterValues || {}, key)) return parameterValues[key];
-    return String(parameter.location || "").toUpperCase() === "PATH" ? defaultPathValue(parameter) : "";
+    if (Object.prototype.hasOwnProperty.call(parameterValues || {}, key))
+        return parameterValues[key];
+    return String(parameter.location || "").toUpperCase() === "PATH"
+        ? defaultPathValue(parameter)
+        : "";
 }
 
 export function pathValuesFor(endpoint, parameterValues = {}) {
-    return Object.fromEntries((endpoint?.parameters || [])
-        .filter(parameter => String(parameter.location || "").toUpperCase() === "PATH")
-        .map(parameter => [parameter.name, parameterValue(parameterValues, parameter)]));
+    return Object.fromEntries(
+        (endpoint?.parameters || [])
+            .filter(
+                (parameter) =>
+                    String(parameter.location || "").toUpperCase() === "PATH",
+            )
+            .map((parameter) => [
+                parameter.name,
+                parameterValue(parameterValues, parameter),
+            ]),
+    );
 }
 
 export function resolvePath(path, pathValues = {}) {
     return (path || "").replaceAll(/\{([^}]+)\}/g, (_, name) => {
         const value = pathValues[name];
-        return value === undefined || value === "" ? `{${name}}` : encodeURIComponent(value);
+        return value === undefined || value === ""
+            ? `{${name}}`
+            : encodeURIComponent(value);
     });
 }
 
 function authPlaceholder(scheme) {
-    const value = `${scheme?.name || "AUTH"}`.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+    const value = `${scheme?.name || "AUTH"}`
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
     return `$MUONICA_${value || "AUTH_VALUE"}`;
 }
 
 function authCurlValue(scheme) {
     const placeholder = authPlaceholder(scheme);
-    return String(scheme?.type || "").toUpperCase() === "HTTP" && String(scheme?.scheme || "").toLowerCase() === "bearer"
+    return String(scheme?.type || "").toUpperCase() === "HTTP" &&
+        String(scheme?.scheme || "").toLowerCase() === "bearer"
         ? `Bearer ${placeholder}`
         : String(scheme?.type || "").toUpperCase() === "HTTP" && scheme?.scheme
-            ? `${scheme.scheme} ${placeholder}`
-            : placeholder;
+          ? `${scheme.scheme} ${placeholder}`
+          : placeholder;
 }
 
-export function curlFor(endpoint, contentType, body, parameterValues = {}, project = {}, securityGroupIndex = 0, serverUrl) {
-    let path = resolvePath(endpoint.path, pathValuesFor(endpoint, parameterValues));
-    const schemes = Object.fromEntries((project.securitySchemes || []).map(scheme => [scheme.name, scheme]));
+export function curlFor(
+    endpoint,
+    contentType,
+    body,
+    parameterValues = {},
+    project = {},
+    securityGroupIndex = 0,
+    serverUrl,
+) {
+    let path = resolvePath(
+        endpoint.path,
+        pathValuesFor(endpoint, parameterValues),
+    );
+    const schemes = Object.fromEntries(
+        (project.securitySchemes || []).map((scheme) => [scheme.name, scheme]),
+    );
     const browserOrigin = globalThis.location?.origin;
-    const baseUrl = String(serverUrl || "").trim().replace(/\/+$/, "") || (browserOrigin && browserOrigin !== "null" ? browserOrigin : "{{baseUrl}}");
+    const baseUrl =
+        String(serverUrl || "")
+            .trim()
+            .replace(/\/+$/, "") ||
+        (browserOrigin && browserOrigin !== "null"
+            ? browserOrigin
+            : "{{baseUrl}}");
     const url = () => `${baseUrl}${path}`;
     const lines = [`curl -X ${endpoint.method} ${url()}`];
-    (endpoint.parameters || []).forEach(parameter => {
-        const value = String(parameterValue(parameterValues, parameter) || "").trim();
+    (endpoint.parameters || []).forEach((parameter) => {
+        const value = String(
+            parameterValue(parameterValues, parameter) || "",
+        ).trim();
         if (!value) return;
         const location = String(parameter.location || "").toUpperCase();
         if (location === "QUERY") {
@@ -176,11 +244,13 @@ export function curlFor(endpoint, contentType, body, parameterValues = {}, proje
             lines.push(`  -b \"${parameter.name}=${value}\"`);
         }
     });
-    (securityGroupsFor(endpoint)[securityGroupIndex] || []).forEach(name => {
+    (securityGroupsFor(endpoint)[securityGroupIndex] || []).forEach((name) => {
         const scheme = schemes[name];
         if (!scheme) return;
         const parameterName = scheme.parameterName || "Authorization";
-        const location = String(scheme.parameterLocation || "HEADER").toUpperCase();
+        const location = String(
+            scheme.parameterLocation || "HEADER",
+        ).toUpperCase();
         const value = authCurlValue(scheme);
         if (location === "QUERY") {
             path += `${path.includes("?") ? "&" : "?"}${encodeURIComponent(parameterName)}=${value}`;
@@ -192,26 +262,44 @@ export function curlFor(endpoint, contentType, body, parameterValues = {}, proje
         }
     });
     const multipart = contentType === "multipart/form-data";
-    if (contentType && !multipart) lines.push(`  -H \"Content-Type: ${contentType}\"`);
+    if (contentType && !multipart)
+        lines.push(`  -H \"Content-Type: ${contentType}\"`);
     if (multipart) {
         const schema = endpoint.request?.content?.[contentType];
         Object.entries(schema?.properties || {}).forEach(([name, property]) => {
-            const binary = property?.format === "binary" || property?.items?.format === "binary";
-            lines.push(`  -F '${name}=${binary ? "@<selected-file>" : "<value>"}'`);
+            const binary =
+                property?.format === "binary" ||
+                property?.items?.format === "binary";
+            lines.push(
+                `  -F '${name}=${binary ? "@<selected-file>" : "<value>"}'`,
+            );
         });
     }
     if (!multipart && body !== undefined && body !== "") {
-        const indented = body.split("\n").map(line => `  ${line}`).join("\n");
+        const indented = body
+            .split("\n")
+            .map((line) => `  ${line}`)
+            .join("\n");
         lines.push(`  -d '${indented}'`);
     }
-    return lines.map((line, index) => index === lines.length - 1 ? line : `${line} \\`).join("\n");
+    return lines
+        .map((line, index) =>
+            index === lines.length - 1 ? line : `${line} \\`,
+        )
+        .join("\n");
 }
 
 export function highlightedJson(code) {
     return escapeHtml(code)
-        .replace(/(&quot;[^&]+&quot;)(?=:)/g, '<span class="text-sky-300">$1</span>')
+        .replace(
+            /(&quot;[^&]+&quot;)(?=:)/g,
+            '<span class="text-sky-300">$1</span>',
+        )
         .replace(/: (&quot;.*?&quot;)/g, ': <span class="text-mint">$1</span>')
-        .replace(/: (-?\d+(?:\.\d+)?|true|false|null)([,}]?)/g, ': <span class="text-brand">$1</span>$2');
+        .replace(
+            /: (-?\d+(?:\.\d+)?|true|false|null)([,}]?)/g,
+            ': <span class="text-brand">$1</span>$2',
+        );
 }
 
 export function highlightedCurl(code) {
@@ -223,17 +311,29 @@ export function highlightedCurl(code) {
 
 export function exampleForSchema(schema, schemas = {}, depth = 0) {
     if (!schema || depth > 7) return null;
-    if (schema.example !== null && schema.example !== undefined) return metadataValue(schema, schema.example);
-    if (schema.defaultValue !== null && schema.defaultValue !== undefined) return metadataValue(schema, schema.defaultValue);
+    if (schema.example !== null && schema.example !== undefined)
+        return metadataValue(schema, schema.example);
+    if (schema.defaultValue !== null && schema.defaultValue !== undefined)
+        return metadataValue(schema, schema.defaultValue);
     if (schema.enumValues?.length) return schema.enumValues[0];
     if (schema.ref) {
         const name = schema.ref.replace(/^.*\//, "");
-        return schemas[name] ? exampleForSchema(schemas[name], schemas, depth + 1) : name;
+        return schemas[name]
+            ? exampleForSchema(schemas[name], schemas, depth + 1)
+            : name;
     }
-    if (schema.type === "array") return [exampleForSchema(schema.items, schemas, depth + 1)];
-    if (schema.type === "object" || Object.keys(schema.properties || {}).length > 0) {
-        return Object.fromEntries(Object.entries(schema.properties || {})
-            .map(([name, child]) => [name, exampleForSchema(child, schemas, depth + 1)]));
+    if (schema.type === "array")
+        return [exampleForSchema(schema.items, schemas, depth + 1)];
+    if (
+        schema.type === "object" ||
+        Object.keys(schema.properties || {}).length > 0
+    ) {
+        return Object.fromEntries(
+            Object.entries(schema.properties || {}).map(([name, child]) => [
+                name,
+                exampleForSchema(child, schemas, depth + 1),
+            ]),
+        );
     }
     if (["integer", "number"].includes(schema.type)) return 0;
     if (schema.type === "boolean") return true;
@@ -245,17 +345,29 @@ export function exampleForSchema(schema, schemas = {}, depth = 0) {
 
 function responseExampleForSchema(schema, schemas = {}, depth = 0) {
     if (!schema || depth > 7) return null;
-    if (schema.example !== null && schema.example !== undefined) return metadataValue(schema, schema.example);
-    if (schema.defaultValue !== null && schema.defaultValue !== undefined) return metadataValue(schema, schema.defaultValue);
+    if (schema.example !== null && schema.example !== undefined)
+        return metadataValue(schema, schema.example);
+    if (schema.defaultValue !== null && schema.defaultValue !== undefined)
+        return metadataValue(schema, schema.defaultValue);
     if (schema.enumValues?.length) return schema.enumValues[0];
-    if (schema.type === "array") return [responseExampleForSchema(schema.items, schemas, depth + 1)];
+    if (schema.type === "array")
+        return [responseExampleForSchema(schema.items, schemas, depth + 1)];
     if (schema.ref) {
         const name = schema.ref.replace(/^.*\//, "");
-        return schemas[name] ? responseExampleForSchema(schemas[name], schemas, depth + 1) : null;
+        return schemas[name]
+            ? responseExampleForSchema(schemas[name], schemas, depth + 1)
+            : null;
     }
-    if (schema.type === "object" || Object.keys(schema.properties || {}).length > 0) {
-        return Object.fromEntries(Object.entries(schema.properties || {})
-            .map(([name, child]) => [name, responseExampleForSchema(child, schemas, depth + 1)]));
+    if (
+        schema.type === "object" ||
+        Object.keys(schema.properties || {}).length > 0
+    ) {
+        return Object.fromEntries(
+            Object.entries(schema.properties || {}).map(([name, child]) => [
+                name,
+                responseExampleForSchema(child, schemas, depth + 1),
+            ]),
+        );
     }
     if (["integer", "number"].includes(schema.type)) return 0;
     if (schema.type === "boolean") return true;
@@ -285,18 +397,26 @@ function parameterInput(parameter, parameterValues = {}) {
     </div>`;
 }
 
-function parameterInputs(endpoint, parameterValues = {}, optionalParametersOpen = false) {
+function parameterInputs(
+    endpoint,
+    parameterValues = {},
+    optionalParametersOpen = false,
+) {
     const parameters = endpoint.parameters || [];
     if (!parameters.length) return "";
-    const required = parameters.filter(parameter => parameter.required);
-    const optional = parameters.filter(parameter => !parameter.required);
+    const required = parameters.filter((parameter) => parameter.required);
+    const optional = parameters.filter((parameter) => !parameter.required);
     return `<div class="request-parameters">
         <div class="request-parameter-heading" aria-hidden="true"><span>Name</span><span>Description and value</span></div>
-        <div class="request-parameter-list">${required.map(parameter => parameterInput(parameter, parameterValues)).join("")}</div>
-        ${optional.length ? `<div class="request-optional-parameters">
+        <div class="request-parameter-list">${required.map((parameter) => parameterInput(parameter, parameterValues)).join("")}</div>
+        ${
+            optional.length
+                ? `<div class="request-optional-parameters">
             <button class="request-optional-toggle" data-optional-parameters-toggle type="button" aria-expanded="${optionalParametersOpen}">Additional parameters (${optional.length})<span aria-hidden="true">${optionalParametersOpen ? "−" : "+"}</span></button>
-            ${optionalParametersOpen ? `<div class="request-parameter-list">${optional.map(parameter => parameterInput(parameter, parameterValues)).join("")}</div>` : ""}
-        </div>` : ""}
+            ${optionalParametersOpen ? `<div class="request-parameter-list">${optional.map((parameter) => parameterInput(parameter, parameterValues)).join("")}</div>` : ""}
+        </div>`
+                : ""
+        }
     </div>`;
 }
 
@@ -304,16 +424,28 @@ function codePanel(endpoint, project, state = {}) {
     const content = Object.entries(endpoint.request?.content || {});
     const [contentType, schema] = content[0] || [null, null];
     const multipart = contentType === "multipart/form-data";
-    const defaultCode = schema ? JSON.stringify(exampleForSchema(schema, project.schemas), null, 2) : "";
+    const defaultCode = schema
+        ? JSON.stringify(exampleForSchema(schema, project.schemas), null, 2)
+        : "";
     const code = state.requestBody ?? defaultCode;
-    const curl = curlFor(endpoint, contentType, multipart ? "" : code, state.parameterValues || {}, project, state.securityGroupIndex || 0, state.serverUrl);
+    const curl = curlFor(
+        endpoint,
+        contentType,
+        multipart ? "" : code,
+        state.parameterValues || {},
+        project,
+        state.securityGroupIndex || 0,
+        state.serverUrl,
+    );
     const hasBody = content.length > 0;
     const securityGroups = securityGroupsFor(endpoint);
     const protectedEndpoint = securityGroups.length > 0;
     const activeTab = state.activeTab === "curl" || !hasBody ? "curl" : "json";
-    const description = endpoint.request?.description || (hasBody
-        ? `Send ${contentType} data to this endpoint.`
-        : "This endpoint does not define a request body.");
+    const description =
+        endpoint.request?.description ||
+        (hasBody
+            ? `Send ${contentType} data to this endpoint.`
+            : "This endpoint does not define a request body.");
 
     return `<div data-code-panel="true">
         <div class="section-heading">
@@ -334,7 +466,23 @@ function codePanel(endpoint, project, state = {}) {
                 </div>
             </div>
             <div class="overflow-x-auto code-scrollbar">
-                ${multipart ? `<div class="multipart-fields px-4 py-4">${Object.entries(schema?.properties || {}).map(([name, property]) => { const binary = property?.format === "binary" || property?.items?.format === "binary"; const required = (schema.requiredProperties || []).includes(name); return `<label class="block mb-3 text-sm text-ink-300"><span class="block mb-1">${escapeHtml(name)}</span>${binary ? `<input data-multipart-part="${escapeHtml(name)}" data-multipart-required="${required}" type="file" ${property?.type === "array" ? "multiple" : ""} class="request-parameter-input" aria-label="File for ${escapeHtml(name)}">` : `<input data-multipart-part="${escapeHtml(name)}" data-multipart-required="${required}" type="text" class="request-parameter-input" placeholder="${escapeHtml(name)}">`}</label>`; }).join("")}</div>` : ""}
+                ${
+                    multipart
+                        ? `<div class="multipart-fields px-4 py-4">${Object.entries(
+                              schema?.properties || {},
+                          )
+                              .map(([name, property]) => {
+                                  const binary =
+                                      property?.format === "binary" ||
+                                      property?.items?.format === "binary";
+                                  const required = (
+                                      schema.requiredProperties || []
+                                  ).includes(name);
+                                  return `<label class="block mb-3 text-sm text-ink-300"><span class="block mb-1">${escapeHtml(name)}</span>${binary ? `<input data-multipart-part="${escapeHtml(name)}" data-multipart-required="${required}" type="file" ${property?.type === "array" ? "multiple" : ""} class="request-parameter-input" aria-label="File for ${escapeHtml(name)}">` : `<input data-multipart-part="${escapeHtml(name)}" data-multipart-required="${required}" type="text" class="request-parameter-input" placeholder="${escapeHtml(name)}">`}</label>`;
+                              })
+                              .join("")}</div>`
+                        : ""
+                }
                 ${hasBody && !multipart ? `<pre id="code-json" contenteditable="true" spellcheck="false" data-content-type="${escapeHtml(contentType)}" class="${activeTab === "json" ? "" : "hidden "}code-editor mono text-[13px] leading-6 text-ink-200 px-4 py-4 outline-none whitespace-pre focus:bg-ink-850/40">${highlightedJson(code)}</pre>` : ""}
                 <pre id="code-curl" class="${activeTab === "curl" ? "" : "hidden "}code-curl mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre-wrap">${highlightedCurl(curl)}</pre>
             </div>
@@ -368,32 +516,49 @@ function codePanel(endpoint, project, state = {}) {
 
 function responseList(responses, schemas = {}) {
     if (!responses?.length) return "";
-    const firstSuccess = responses.findIndex(response => /^2/.test(response.statusCode || ""));
-    return `<section class="section-block"><div class="section-heading"><h2 class="section-title">Responses</h2><span class="section-meta">${responses.length} ${responses.length === 1 ? "outcome" : "outcomes"}</span></div><div class="space-y-3">${responses.map((response, index) => {
-        const success = /^2/.test(response.statusCode || "");
-        const schema = Object.values(response.content || {})[0];
-        const example = schema ? JSON.stringify(responseExampleForSchema(schema, schemas), null, 2) : null;
-        const responseHeader = `<div class="flex flex-1 min-w-0 gap-4 items-center p-4">
+    const firstSuccess = responses.findIndex((response) =>
+        /^2/.test(response.statusCode || ""),
+    );
+    return `<section class="section-block"><div class="section-heading"><h2 class="section-title">Responses</h2><span class="section-meta">${responses.length} ${responses.length === 1 ? "outcome" : "outcomes"}</span></div><div class="space-y-3">${responses
+        .map((response, index) => {
+            const success = /^2/.test(response.statusCode || "");
+            const schema = Object.values(response.content || {})[0];
+            const example = schema
+                ? JSON.stringify(
+                      responseExampleForSchema(schema, schemas),
+                      null,
+                      2,
+                  )
+                : null;
+            const responseHeader = `<div class="flex flex-1 min-w-0 gap-4 items-center p-4">
                 <span class="mono font-bold ${success ? "text-mint bg-mint/5" : "text-brand bg-brand/5"} px-2 py-1 rounded text-sm shrink-0">${escapeHtml(response.statusCode || "—")}</span>
                 <span class="text-sm text-ink-300">${escapeHtml(response.description || "Response")}</span>
             </div>`;
-        return example ? `<details class="response-disclosure content-surface overflow-hidden" ${index === firstSuccess ? "open" : ""}>
+            return example
+                ? `<details class="response-disclosure content-surface overflow-hidden" ${index === firstSuccess ? "open" : ""}>
             <summary class="flex items-center cursor-pointer hover:bg-ink-850/50 transition-colors">
                 ${responseHeader}
                 <svg class="response-chevron w-4 h-4 ml-auto mr-4 shrink-0 text-ink-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </summary>
             <pre class="response-example mono text-[13px] leading-6 text-ink-200 px-4 py-4 whitespace-pre overflow-x-auto">${highlightedJson(example)}</pre>
-        </details>` : `<div class="content-surface overflow-hidden">${responseHeader}</div>`;
-    }).join("")}</div></section>`;
+        </details>`
+                : `<div class="content-surface overflow-hidden">${responseHeader}</div>`;
+        })
+        .join("")}</div></section>`;
 }
 
 function markdownInline(value) {
     let result = escapeHtml(value);
-    result = result.replace(/`([^`]+)`/g, '<code class="mono text-brand bg-ink-850 rounded px-1.5 py-0.5 text-[.9em]">$1</code>');
+    result = result.replace(
+        /`([^`]+)`/g,
+        '<code class="mono text-brand bg-ink-850 rounded px-1.5 py-0.5 text-[.9em]">$1</code>',
+    );
     result = result.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     result = result.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    result = result.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/|\.|#)[^\s)]+)\)/g,
-        '<a class="text-brand hover:underline" href="$2" target="_blank" rel="noreferrer">$1</a>');
+    result = result.replace(
+        /\[([^\]]+)\]\(((?:https?:\/\/|\/|\.|#)[^\s)]+)\)/g,
+        '<a class="text-brand hover:underline" href="$2" target="_blank" rel="noreferrer">$1</a>',
+    );
     return result;
 }
 
@@ -414,7 +579,9 @@ export function renderMarkdown(markdown = "") {
     };
     const closeCode = () => {
         if (inCode) {
-            output.push(`<pre class="mt-3 overflow-x-auto rounded-lg bg-ink-950 border border-ink-800 p-4 mono text-[13px] leading-6 text-ink-200"><code data-language="${escapeHtml(codeLanguage)}">${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+            output.push(
+                `<pre class="mt-3 overflow-x-auto rounded-lg bg-ink-950 border border-ink-800 p-4 mono text-[13px] leading-6 text-ink-200"><code data-language="${escapeHtml(codeLanguage)}">${escapeHtml(codeLines.join("\n"))}</code></pre>`,
+            );
             inCode = false;
             codeLanguage = "";
             codeLines = [];
@@ -426,7 +593,12 @@ export function renderMarkdown(markdown = "") {
         const fence = line.match(/^\s*(`{3,}|~{3,})\s*([\w-]*)\s*$/);
         if (fence) {
             closeList();
-            if (inCode && fence[1][0] === codeFence[0] && fence[1].length >= codeFence.length) closeCode();
+            if (
+                inCode &&
+                fence[1][0] === codeFence[0] &&
+                fence[1].length >= codeFence.length
+            )
+                closeCode();
             else if (inCode) codeLines.push(line);
             else {
                 inCode = true;
@@ -443,8 +615,17 @@ export function renderMarkdown(markdown = "") {
         if (heading) {
             closeList();
             const level = heading[1].length;
-            const styles = {1: "text-3xl", 2: "text-2xl", 3: "text-xl", 4: "text-lg", 5: "text-base", 6: "text-sm"};
-            output.push(`<h${level} class="${styles[level]} font-bold text-white ${level === 1 ? "mb-4" : "mt-6 mb-3"}">${markdownInline(heading[2])}</h${level}>`);
+            const styles = {
+                1: "text-3xl",
+                2: "text-2xl",
+                3: "text-xl",
+                4: "text-lg",
+                5: "text-base",
+                6: "text-sm",
+            };
+            output.push(
+                `<h${level} class="${styles[level]} font-bold text-white ${level === 1 ? "mb-4" : "mt-6 mb-3"}">${markdownInline(heading[2])}</h${level}>`,
+            );
             continue;
         }
         const unordered = line.match(/^\s*[-*]\s+(.+)$/);
@@ -454,9 +635,13 @@ export function renderMarkdown(markdown = "") {
             if (listType !== nextList) {
                 closeList();
                 listType = nextList;
-                output.push(`<${listType} class="${listType === "ol" ? "list-decimal" : "list-disc"} pl-6 space-y-1 text-ink-300">`);
+                output.push(
+                    `<${listType} class="${listType === "ol" ? "list-decimal" : "list-disc"} pl-6 space-y-1 text-ink-300">`,
+                );
             }
-            output.push(`<li>${markdownInline((unordered || ordered)[1])}</li>`);
+            output.push(
+                `<li>${markdownInline((unordered || ordered)[1])}</li>`,
+            );
             continue;
         }
         const quote = line.match(/^\s*>\s?(.*)$/);
@@ -491,12 +676,16 @@ function originLabel(block) {
 function blockSource(block) {
     const source = block.attributes?.source;
     const line = block.attributes?.line;
-    return source ? `<span class="text-[10px] text-ink-500">${escapeHtml(source.split("/").pop())}${line ? `:${escapeHtml(line)}` : ""}</span>` : "";
+    return source
+        ? `<span class="text-[10px] text-ink-500">${escapeHtml(source.split("/").pop())}${line ? `:${escapeHtml(line)}` : ""}</span>`
+        : "";
 }
 
 function noticeBlock(block) {
     const level = block.attributes?.level || "info";
-    const normalizedLevel = ["info", "warning", "danger"].includes(level) ? level : "info";
+    const normalizedLevel = ["info", "warning", "danger"].includes(level)
+        ? level
+        : "info";
     const icons = { info: "i", warning: "!", danger: "!" };
     return `<aside class="notice-block notice-${normalizedLevel}" role="note">
         <div class="notice-heading"><span class="notice-icon" aria-hidden="true">${icons[normalizedLevel]}</span>${escapeHtml(normalizedLevel)}</div>
@@ -513,20 +702,46 @@ function diagramBlock(block) {
     </section>`;
 }
 
-function securitySection(endpoint, project, block, authorization = {}, selectedSecurityGroup = 0) {
+function securitySection(
+    endpoint,
+    project,
+    block,
+    authorization = {},
+    selectedSecurityGroup = 0,
+) {
     const requirements = securityGroupsFor(endpoint);
     if (!requirements.length && block.origin === "GENERATED") return "";
-    const schemes = Object.fromEntries((project.securitySchemes || []).map(scheme => [scheme.name, scheme]));
+    const schemes = Object.fromEntries(
+        (project.securitySchemes || []).map((scheme) => [scheme.name, scheme]),
+    );
     const selected = requirements[selectedSecurityGroup] || [];
-    const configured = selected.filter(name => authorization[name]).length;
+    const configured = selected.filter((name) => authorization[name]).length;
     return `<section class="section-block"><div class="section-heading"><h2 class="section-title">Authentication</h2><span class="section-meta">${requirements.length ? `${configured}/${selected.length} configured` : escapeHtml(originLabel(block))}</span></div>
-        <div class="auth-surface content-surface">${requirements.length ? `${requirements.length > 1 ? `<label class="auth-field"><span class="auth-field-heading">Security alternative</span><select data-security-group class="request-parameter-input">${requirements.map((requirement, index) => `<option value="${index}" ${index === selectedSecurityGroup ? "selected" : ""}>${escapeHtml(requirement.join(" + "))}</option>`).join("")}</select></label>` : ""}<div>${selected.map(name => {
-            const scheme = schemes[name];
-            const details = scheme ? [scheme.type, scheme.scheme, scheme.bearerFormat].filter(Boolean).join(" · ") : "Security requirement";
-            const placement = scheme?.parameterName ? `${scheme.parameterName}${scheme.parameterLocation ? ` · ${String(scheme.parameterLocation).toLowerCase()}` : ""}` : "Operation security requirement";
-            const status = authorization[name] ? "configured" : "not configured";
-            return `<div class="auth-row"><div><p class="auth-name">${escapeHtml(name)}</p><p class="auth-details">${escapeHtml(details)}</p></div><div class="text-right"><p class="auth-label">${escapeHtml(placement)}</p><p class="auth-status ${authorization[name] ? "auth-status-ready" : "auth-status-missing"}">${status}</p></div></div>`;
-        }).join("")}</div>` : `<p class="text-sm text-ink-400">No authentication is required for this operation.</p>`}</div>
+        <div class="auth-surface content-surface">${
+            requirements.length
+                ? `${requirements.length > 1 ? `<label class="auth-field"><span class="auth-field-heading">Security alternative</span><select data-security-group class="request-parameter-input">${requirements.map((requirement, index) => `<option value="${index}" ${index === selectedSecurityGroup ? "selected" : ""}>${escapeHtml(requirement.join(" + "))}</option>`).join("")}</select></label>` : ""}<div>${selected
+                      .map((name) => {
+                          const scheme = schemes[name];
+                          const details = scheme
+                              ? [
+                                    scheme.type,
+                                    scheme.scheme,
+                                    scheme.bearerFormat,
+                                ]
+                                    .filter(Boolean)
+                                    .join(" · ")
+                              : "Security requirement";
+                          const placement = scheme?.parameterName
+                              ? `${scheme.parameterName}${scheme.parameterLocation ? ` · ${String(scheme.parameterLocation).toLowerCase()}` : ""}`
+                              : "Operation security requirement";
+                          const status = authorization[name]
+                              ? "configured"
+                              : "not configured";
+                          return `<div class="auth-row"><div><p class="auth-name">${escapeHtml(name)}</p><p class="auth-details">${escapeHtml(details)}</p></div><div class="text-right"><p class="auth-label">${escapeHtml(placement)}</p><p class="auth-status ${authorization[name] ? "auth-status-ready" : "auth-status-missing"}">${status}</p></div></div>`;
+                      })
+                      .join("")}</div>`
+                : `<p class="text-sm text-ink-400">No authentication is required for this operation.</p>`
+        }</div>
     </section>`;
 }
 
@@ -541,9 +756,18 @@ function genericDocumentationBlock(block) {
 function endpointReferenceBlock(block, project) {
     const method = String(block.attributes?.method || "").toUpperCase();
     const path = String(block.attributes?.path || "");
-    const group = (project.groups || []).find(group => (group.endpoints || []).some(endpoint =>
-        String(endpoint.method || "").toUpperCase() === method && endpoint.path === path));
-    const endpoint = group?.endpoints?.find(candidate => String(candidate.method || "").toUpperCase() === method && candidate.path === path);
+    const group = (project.groups || []).find((group) =>
+        (group.endpoints || []).some(
+            (endpoint) =>
+                String(endpoint.method || "").toUpperCase() === method &&
+                endpoint.path === path,
+        ),
+    );
+    const endpoint = group?.endpoints?.find(
+        (candidate) =>
+            String(candidate.method || "").toUpperCase() === method &&
+            candidate.path === path,
+    );
     if (!endpoint || !group) return "";
     const resolvedGroupIndex = (project.groups || []).indexOf(group);
     const endpointIndex = group.endpoints.indexOf(endpoint);
@@ -559,40 +783,79 @@ function endpointReferenceBlock(block, project) {
 }
 
 function documentationPageBlocks(blocks, project) {
-    return (blocks || []).map(block => {
-        if (block.type === "markdown") return `<section class="section-block prose-documentation markdown">${renderMarkdown(block.content)}${blockSource(block)}</section>`;
-        if (block.type === "notice") return noticeBlock(block);
-        if (block.type === "diagram") return diagramBlock(block);
-        if (block.type === "endpoint") return endpointReferenceBlock(block, project);
-        return genericDocumentationBlock(block);
-    }).join("");
+    return (blocks || [])
+        .map((block) => {
+            if (block.type === "markdown")
+                return `<section class="section-block prose-documentation markdown">${renderMarkdown(block.content)}${blockSource(block)}</section>`;
+            if (block.type === "notice") return noticeBlock(block);
+            if (block.type === "diagram") return diagramBlock(block);
+            if (block.type === "endpoint")
+                return endpointReferenceBlock(block, project);
+            return genericDocumentationBlock(block);
+        })
+        .join("");
 }
 
 export function documentationBlocks(blocks, endpoint, project, state = {}) {
-    const rendered = block => {
-        if (block.type === "markdown") return `<section class="section-block prose-documentation markdown">${renderMarkdown(block.content)}${blockSource(block)}</section>`;
+    const rendered = (block) => {
+        if (block.type === "markdown")
+            return `<section class="section-block prose-documentation markdown">${renderMarkdown(block.content)}${blockSource(block)}</section>`;
         if (block.type === "notice") return noticeBlock(block);
         if (block.type === "diagram") return diagramBlock(block);
         if (block.type === "slot") {
             const name = block.attributes?.name;
-            if (name === "request") return `<section class="section-block">${codePanel(endpoint, project, {...state, pathValues: state.pathValues})}</section>`;
-            if (name === "responses") return responseList(endpoint.responses, project.schemas);
+            if (name === "request")
+                return `<section class="section-block">${codePanel(endpoint, project, { ...state, pathValues: state.pathValues })}</section>`;
+            if (name === "responses")
+                return responseList(endpoint.responses, project.schemas);
             if (name === "parameters") return parametersSection();
-            if (name === "security") return securitySection(endpoint, project, block, state.authorization, state.securityGroupIndex);
+            if (name === "security")
+                return securitySection(
+                    endpoint,
+                    project,
+                    block,
+                    state.authorization,
+                    state.securityGroupIndex,
+                );
         }
         return genericDocumentationBlock(block);
     };
-    const authored = (blocks || []).filter(block => block.type === "markdown" || block.type === "notice");
-    const knownSlots = new Set(["security", "parameters", "request", "responses"]);
-    const diagrams = (blocks || []).filter(block => block.type === "diagram" || (block.type !== "markdown" && block.type !== "notice" && (block.type !== "slot" || !knownSlots.has(block.attributes?.name))));
-    const slotBlocks = (blocks || []).filter(block => block.type === "slot" && block.attributes?.name);
-    const orderedSlots = ["security", "parameters", "request", "responses"]
-        .flatMap(name => slotBlocks.filter(block => block.attributes.name === name));
+    const authored = (blocks || []).filter(
+        (block) => block.type === "markdown" || block.type === "notice",
+    );
+    const knownSlots = new Set([
+        "security",
+        "parameters",
+        "request",
+        "responses",
+    ]);
+    const diagrams = (blocks || []).filter(
+        (block) =>
+            block.type === "diagram" ||
+            (block.type !== "markdown" &&
+                block.type !== "notice" &&
+                (block.type !== "slot" ||
+                    !knownSlots.has(block.attributes?.name))),
+    );
+    const slotBlocks = (blocks || []).filter(
+        (block) => block.type === "slot" && block.attributes?.name,
+    );
+    const orderedSlots = [
+        "security",
+        "parameters",
+        "request",
+        "responses",
+    ].flatMap((name) =>
+        slotBlocks.filter((block) => block.attributes.name === name),
+    );
     return [...authored, ...orderedSlots, ...diagrams].map(rendered).join("");
 }
 
 function authorizationFieldLabel(scheme) {
-    if (String(scheme.type || "").toUpperCase() === "HTTP" && String(scheme.scheme || "").toLowerCase() === "bearer") {
+    if (
+        String(scheme.type || "").toUpperCase() === "HTTP" &&
+        String(scheme.scheme || "").toLowerCase() === "bearer"
+    ) {
         return "Bearer token";
     }
     if (String(scheme.type || "").toUpperCase() === "API_KEY") return "API key";
@@ -600,7 +863,10 @@ function authorizationFieldLabel(scheme) {
 }
 
 function authorizationSchemeDetails(scheme) {
-    const type = String(scheme.type || "").toUpperCase() === "API_KEY" ? "API key" : String(scheme.scheme || scheme.type || "HTTP");
+    const type =
+        String(scheme.type || "").toUpperCase() === "API_KEY"
+            ? "API key"
+            : String(scheme.scheme || scheme.type || "HTTP");
     const location = String(scheme.parameterLocation || "HEADER").toLowerCase();
     return `${type} · ${scheme.parameterName || "Authorization"} in ${location}`;
 }
@@ -609,7 +875,7 @@ function authorizationModal(project, state = {}) {
     const schemes = project.securitySchemes || [];
     if (!schemes.length) return "";
     const values = state.authorization || {};
-    const configured = schemes.filter(scheme => values[scheme.name]).length;
+    const configured = schemes.filter((scheme) => values[scheme.name]).length;
     return `<div id="auth-modal" class="auth-modal-backdrop" role="presentation" data-auth-backdrop ${state.authorizationModalOpen ? "" : "hidden"}>
         <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
             <div class="auth-modal-header">
@@ -618,11 +884,15 @@ function authorizationModal(project, state = {}) {
             </div>
             <p class="auth-modal-intro">Credentials stay in this browser and are added only to requests for the matching protected schemes.</p>
             <form id="authorization-form" class="auth-form">
-                ${schemes.map((scheme, index) => `<div class="auth-field">
+                ${schemes
+                    .map(
+                        (scheme, index) => `<div class="auth-field">
                     <div class="auth-field-heading"><label for="auth-value-${index}">${escapeHtml(authorizationFieldLabel(scheme))}</label><span class="section-meta">${escapeHtml(scheme.name)}</span></div>
                     <div class="auth-input-wrap"><input id="auth-value-${index}" data-auth-scheme="${escapeHtml(scheme.name)}" class="auth-input" type="password" value="${escapeHtml(values[scheme.name] || "")}" placeholder="Enter ${escapeHtml(authorizationFieldLabel(scheme).toLowerCase())}" autocomplete="off" spellcheck="false"><button class="auth-toggle" data-auth-toggle="auth-value-${index}" type="button">Show</button></div>
                     <p class="auth-field-help">${escapeHtml(authorizationSchemeDetails(scheme))}</p>
-                </div>`).join("")}
+                </div>`,
+                    )
+                    .join("")}
                 <p class="auth-security-note">${configured ? `${configured} of ${schemes.length} scheme${schemes.length === 1 ? "" : "s"} configured.` : "No credentials configured yet."} Values are stored with browser local storage.</p>
                 <div class="auth-modal-actions"><button id="clear-authorization" class="auth-clear" type="button" ${configured ? "" : "disabled"}>Clear all</button><div class="flex items-center gap-2"><button id="auth-cancel" class="auth-cancel" type="button">Cancel</button><button class="send-button auth-save" type="submit">Save authorization</button></div></div>
             </form>
@@ -630,22 +900,41 @@ function authorizationModal(project, state = {}) {
     </div>`;
 }
 
-export function renderShell(project, selected, query, menuOpen = false, state = {}) {
+export function renderShell(
+    project,
+    selected,
+    query,
+    menuOpen = false,
+    state = {},
+) {
     const groups = project.groups || [];
     const documentationPages = project.documentationPages || [];
     const endpoint = selected?.endpoint;
-    const selectedPage = Number.isInteger(state.selectedPageIndex) ? documentationPages[state.selectedPageIndex] : undefined;
+    const selectedPage = Number.isInteger(state.selectedPageIndex)
+        ? documentationPages[state.selectedPageIndex]
+        : undefined;
     const selectedSchemaName = state.selectedSchemaName;
-    const selectedSchema = selectedSchemaName ? project.schemas?.[selectedSchemaName] : null;
-    const title = endpoint ? endpoint.summary || `${endpoint.method} ${endpoint.path}` : project.name || "Muonica";
-    const description = endpoint?.description || selected?.group.description || project.description;
+    const selectedSchema = selectedSchemaName
+        ? project.schemas?.[selectedSchemaName]
+        : null;
+    const title = endpoint
+        ? endpoint.summary || `${endpoint.method} ${endpoint.path}`
+        : project.name || "Muonica";
+    const description =
+        endpoint?.description ||
+        selected?.group.description ||
+        project.description;
     const endpointPath = endpoint?.path || "";
     const responses = endpoint?.responses || [];
 
     const schemes = project.securitySchemes || [];
     const servers = project.servers || [];
-    const configuredSchemes = schemes.filter(scheme => state.authorization?.[scheme.name]).length;
-    const authorizationLabel = configuredSchemes ? `Authorized · ${configuredSchemes}/${schemes.length}` : "Authorize";
+    const configuredSchemes = schemes.filter(
+        (scheme) => state.authorization?.[scheme.name],
+    ).length;
+    const authorizationLabel = configuredSchemes
+        ? `Authorized · ${configuredSchemes}/${schemes.length}`
+        : "Authorize";
     const sidebarWidth = clampSidebarWidth(state.sidebarWidth);
 
     return `<header class="doc-header sticky top-0 z-30 flex items-center justify-between h-16 px-4 lg:px-6 border-b backdrop-blur">
@@ -667,27 +956,35 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
             <span class="hidden sm:inline text-ink-400">v${escapeHtml(project.version || "1.0")}</span>
             <span class="hidden sm:inline w-1.5 h-1.5 rounded-full bg-ink-600"></span>
             <div class="header-request-actions">
-            ${servers.length ? `<div class="server-menu-wrap">
+            ${
+                servers.length
+                    ? `<div class="server-menu-wrap">
                 <button id="server-menu-toggle" class="server-button" type="button" aria-label="Choose request server" aria-haspopup="menu" aria-expanded="${Boolean(state.serverMenuOpen)}" title="Choose request server">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01" stroke-linecap="round" stroke-width="2.5"/></svg>
-                    <span class="sr-only">${escapeHtml(servers.find(server => server.url === state.serverUrl)?.description || state.serverUrl || "Request server")}</span>
+                    <span class="sr-only">${escapeHtml(servers.find((server) => server.url === state.serverUrl)?.description || state.serverUrl || "Request server")}</span>
                 </button>
                 <div class="server-menu" role="menu" aria-label="Request server" ${state.serverMenuOpen ? "" : "hidden"}>
                     <p class="server-menu-label">Request server</p>
-                    ${servers.map(server => `<button class="server-menu-option ${server.url === state.serverUrl ? "server-menu-option-active" : ""}" type="button" role="menuitemradio" aria-checked="${server.url === state.serverUrl}" data-server-url="${escapeHtml(server.url)}"><span>${escapeHtml(server.description || server.url)}</span><small>${escapeHtml(server.url)}</small></button>`).join("")}
+                    ${servers.map((server) => `<button class="server-menu-option ${server.url === state.serverUrl ? "server-menu-option-active" : ""}" type="button" role="menuitemradio" aria-checked="${server.url === state.serverUrl}" data-server-url="${escapeHtml(server.url)}"><span>${escapeHtml(server.description || server.url)}</span><small>${escapeHtml(server.url)}</small></button>`).join("")}
                 </div>
-            </div>` : ""}
+            </div>`
+                    : ""
+            }
             ${schemes.length ? `<button id="authorize-btn" class="authorize-button ${configuredSchemes ? "authorize-button-ready" : ""}" type="button" aria-haspopup="dialog" aria-expanded="${Boolean(state.authorizationModalOpen)}">${escapeHtml(authorizationLabel)}</button>` : ""}
             </div>
         </div>
     </header>
-    ${menuOpen ? `<div data-preserve-scroll="mobile-navigation" class="fixed inset-x-0 top-16 z-30 max-h-[calc(100vh-64px)] overflow-y-auto border-b border-ink-800 bg-ink-950 p-6 lg:hidden">
+    ${
+        menuOpen
+            ? `<div data-preserve-scroll="mobile-navigation" class="fixed inset-x-0 top-16 z-30 max-h-[calc(100vh-64px)] overflow-y-auto border-b border-ink-800 bg-ink-950 p-6 lg:hidden">
         <label class="flex items-center gap-2 w-full bg-ink-900 border border-ink-800 rounded-lg px-3 py-2 text-ink-400 mb-6">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/></svg>
             <input id="mobile-search" class="docs-search-input w-full bg-transparent text-sm outline-none placeholder:text-ink-500 text-white" dir="ltr" placeholder="Search documentation" value="${escapeHtml(query)}" autocomplete="off">
         </label>
         <nav aria-label="API navigation">${renderNavigation(documentationPages, groups, project.schemas, selected?.key, state.selectedPageIndex, query, state)}</nav>
-    </div>` : ""}
+    </div>`
+            : ""
+    }
 
     ${authorizationModal(project, state)}
 
@@ -700,7 +997,11 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
         </div>
 
         <main class="docs-main flex-1 min-w-0 px-6 lg:px-12 py-10 lg:py-14">
-            ${selectedPage ? `<div class="mx-auto max-w-[1180px]"><div class="endpoint-hero"><p class="eyebrow mb-3">Documentation</p><h1 class="endpoint-title text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">${escapeHtml(selectedPage.title)}</h1></div><div class="docs-layout grid grid-cols-1 xl:grid-cols-[minmax(0,850px)_240px] gap-10 lg:gap-14"><article class="docs-article">${documentationPageBlocks(selectedPage.blocks, project)}</article><aside class="docs-aside hidden xl:block" data-table-of-contents-aside="article" aria-label="Page contents">${tableOfContents()}</aside></div></div>` : endpoint ? `<div class="mx-auto max-w-[1180px]">
+            ${
+                selectedPage
+                    ? `<div class="mx-auto max-w-[1180px]"><div class="endpoint-hero"><p class="eyebrow mb-3">Documentation</p><h1 class="endpoint-title text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">${escapeHtml(selectedPage.title)}</h1></div><div class="docs-layout grid grid-cols-1 xl:grid-cols-[minmax(0,850px)_240px] gap-10 lg:gap-14"><article class="docs-article">${documentationPageBlocks(selectedPage.blocks, project)}</article><aside class="docs-aside hidden xl:block" data-table-of-contents-aside="article" aria-label="Page contents">${tableOfContents()}</aside></div></div>`
+                    : endpoint
+                      ? `<div class="mx-auto max-w-[1180px]">
                 <div class="endpoint-hero">
                     <p class="eyebrow mb-3">${escapeHtml(selected.group.name || "API documentation")}</p>
                     <h1 class="endpoint-title text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">${escapeHtml(title)}</h1>
@@ -729,46 +1030,95 @@ export function renderShell(project, selected, query, menuOpen = false, state = 
                         ${tableOfContents()}
                     </aside>
                 </div>
-            </div>` : selectedSchema ? schemaPage(selectedSchemaName, selectedSchema, project.schemas) : renderEmpty(project)}
+            </div>`
+                      : selectedSchema
+                        ? schemaPage(
+                              selectedSchemaName,
+                              selectedSchema,
+                              project.schemas,
+                          )
+                        : renderEmpty(project)
+            }
         </main>
     </div>`;
 }
 
-function renderNavigation(pages, groups, schemas, selectedKey, selectedPageIndex, query, state = {}) {
+function renderNavigation(
+    pages,
+    groups,
+    schemas,
+    selectedKey,
+    selectedPageIndex,
+    query,
+    state = {},
+) {
     const term = query.trim().toLowerCase();
-    const pageMarkup = pages.map((page, index) => ({page, index}))
-        .filter(({page}) => !term || String(page.title || "").toLowerCase().includes(term))
-        .map(({page, index}) => `<button class="documentation-page-link w-full text-left rounded-lg px-3 py-2 text-sm transition-colors ${index === selectedPageIndex ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-documentation-page="${index}" ${index === selectedPageIndex ? 'aria-current="page"' : ""} type="button">${escapeHtml(page.title)}</button>`)
+    const pageMarkup = pages
+        .map((page, index) => ({ page, index }))
+        .filter(
+            ({ page }) =>
+                !term ||
+                String(page.title || "")
+                    .toLowerCase()
+                    .includes(term),
+        )
+        .map(
+            ({ page, index }) =>
+                `<button class="documentation-page-link w-full text-left rounded-lg px-3 py-2 text-sm transition-colors ${index === selectedPageIndex ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-documentation-page="${index}" ${index === selectedPageIndex ? 'aria-current="page"' : ""} type="button">${escapeHtml(page.title)}</button>`,
+        )
         .join("");
-    const pageSection = pageMarkup ? `<div class="mb-7"><p class="eyebrow mb-2">Documentation</p><nav class="space-y-0.5 text-[14px]">${pageMarkup}</nav></div>` : "";
-    const endpointMarkup = groups.map((group, groupIndex) => {
-        const endpoints = (group.endpoints || []).filter(endpoint => !term || [endpoint.path, endpoint.summary, endpoint.description, group.name].filter(Boolean).join(" ").toLowerCase().includes(term));
-        if (!endpoints.length) return "";
-        const groupKey = String(groupIndex);
-        const active = selectedKey?.startsWith(`${groupKey}:`);
-        const open = Boolean(term) || (state.endpointGroupsOpen?.get(groupKey) ?? active);
-        return `<details class="endpoint-group mb-2" data-endpoint-group="${groupKey}"${open ? " open" : ""}>
+    const pageSection = pageMarkup
+        ? `<div class="mb-7"><p class="eyebrow mb-2">Documentation</p><nav class="space-y-0.5 text-[14px]">${pageMarkup}</nav></div>`
+        : "";
+    const endpointMarkup = groups
+        .map((group, groupIndex) => {
+            const endpoints = (group.endpoints || []).filter(
+                (endpoint) =>
+                    !term ||
+                    [
+                        endpoint.path,
+                        endpoint.summary,
+                        endpoint.description,
+                        group.name,
+                    ]
+                        .filter(Boolean)
+                        .join(" ")
+                        .toLowerCase()
+                        .includes(term),
+            );
+            if (!endpoints.length) return "";
+            const groupKey = String(groupIndex);
+            const active = selectedKey?.startsWith(`${groupKey}:`);
+            const open =
+                Boolean(term) ||
+                (state.endpointGroupsOpen?.get(groupKey) ?? active);
+            return `<details class="endpoint-group mb-2" data-endpoint-group="${groupKey}"${open ? " open" : ""}>
         <summary class="eyebrow${active ? " endpoint-group-active" : ""}">${escapeHtml(group.name || "API")}<svg class="schemas-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-        <div class="space-y-0.5 text-[14px] pb-3">${endpoints.map(endpoint => {
-            const key = `${groupIndex}:${group.endpoints.indexOf(endpoint)}`;
-            const selected = key === selectedKey;
-            const method = (endpoint.method || "API").toUpperCase();
-            let shortMethod = method;
-            if (method === "DELETE") shortMethod = "DEL";
-            if (method === "PATCH") shortMethod = "PAT";
-            if (method === "OPTIONS") shortMethod = "OPT";
+        <div class="space-y-0.5 text-[14px] pb-3">${endpoints
+            .map((endpoint) => {
+                const key = `${groupIndex}:${group.endpoints.indexOf(endpoint)}`;
+                const selected = key === selectedKey;
+                const method = (endpoint.method || "API").toUpperCase();
+                let shortMethod = method;
+                if (method === "DELETE") shortMethod = "DEL";
+                if (method === "PATCH") shortMethod = "PAT";
+                if (method === "OPTIONS") shortMethod = "OPT";
 
-            const hasSummary = Boolean(endpoint.summary);
-            return `<button class="endpoint-link w-full text-left ${hasSummary ? "items-start" : "items-baseline"} -mx-3 px-3 py-2 rounded-lg transition-colors ${selected ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-endpoint="${key}" ${selected ? 'aria-current="page"' : ""} type="button">
+                const hasSummary = Boolean(endpoint.summary);
+                return `<button class="endpoint-link w-full text-left ${hasSummary ? "items-start" : "items-baseline"} -mx-3 px-3 py-2 rounded-lg transition-colors ${selected ? "text-white bg-ink-800 font-medium" : "text-ink-400 hover:text-ink-200 hover:bg-ink-900"}" data-endpoint="${key}" ${selected ? 'aria-current="page"' : ""} type="button">
                 <span class="sidebar-method ${hasSummary ? "" : "sidebar-method-path-only"} text-method-${method.toLowerCase()}">${escapeHtml(shortMethod)}</span>
                 <span class="sidebar-endpoint-details min-w-0 flex-1" data-sidebar-endpoint-details>
-                    ${hasSummary
-                        ? `<span class="sidebar-endpoint-meta"><span class="sidebar-endpoint-summary" data-sidebar-endpoint-label>${escapeHtml(endpoint.summary)}</span></span><code class="sidebar-endpoint-path block truncate">${escapeHtml(endpoint.path)}</code>${documentationBadges(endpoint.badges, true)}`
-                        : `<span class="sidebar-endpoint-meta"><code class="sidebar-endpoint-title" data-sidebar-endpoint-label>${escapeHtml(endpoint.path)}</code></span>${documentationBadges(endpoint.badges, true)}`}
+                    ${
+                        hasSummary
+                            ? `<span class="sidebar-endpoint-meta"><span class="sidebar-endpoint-summary" data-sidebar-endpoint-label>${escapeHtml(endpoint.summary)}</span></span><code class="sidebar-endpoint-path block truncate">${escapeHtml(endpoint.path)}</code>${documentationBadges(endpoint.badges, true)}`
+                            : `<span class="sidebar-endpoint-meta"><code class="sidebar-endpoint-title" data-sidebar-endpoint-label>${escapeHtml(endpoint.path)}</code></span>${documentationBadges(endpoint.badges, true)}`
+                    }
                 </span>
             </button>`;
-        }).join("")}</div></details>`;
-    }).join("");
+            })
+            .join("")}</div></details>`;
+        })
+        .join("");
     const schemaMarkup = schemaNavigation(schemas, query, state);
     return pageSection || endpointMarkup || schemaMarkup
         ? `${pageSection}${endpointMarkup}${schemaMarkup}`

@@ -9,5 +9,6 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface MuonicaOperation {
     String summary() default "";
+
     String description() default "";
 }

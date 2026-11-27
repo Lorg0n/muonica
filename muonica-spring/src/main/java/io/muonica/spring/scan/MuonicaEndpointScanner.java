@@ -8,19 +8,19 @@ import io.muonica.core.model.api.ApiProject;
 import io.muonica.core.model.documentation.ApiDocumentationPage;
 import io.muonica.core.model.documentation.DocumentationBlock;
 import io.muonica.core.model.documentation.DocumentationWarning;
+import io.muonica.spring.config.MuonicaDocumentation;
 import io.muonica.spring.documentation.DocumentationComposer;
 import io.muonica.spring.documentation.DocumentationFileLoader;
 import io.muonica.spring.documentation.DocumentationParser;
 import io.muonica.spring.documentation.DocumentationResolution;
 import io.muonica.spring.documentation.DocumentationResolver;
-import io.muonica.spring.config.MuonicaDocumentation;
 import java.lang.reflect.AnnotatedElement;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -48,28 +48,56 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
     private final boolean documentationStrict;
     private volatile ApiProject cachedProject;
 
-    public MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment, MuonicaDocumentation projectConfiguration) {
-        this(handlerMapping, applicationContext, environment, projectConfiguration,
+    public MuonicaEndpointScanner(
+            RequestMappingHandlerMapping handlerMapping,
+            ApplicationContext applicationContext,
+            Environment environment,
+            MuonicaDocumentation projectConfiguration) {
+        this(
+                handlerMapping,
+                applicationContext,
+                environment,
+                projectConfiguration,
                 documentationResolver(applicationContext, environment));
     }
 
-    private MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment, MuonicaDocumentation projectConfiguration, DocumentationResolver resolver) {
-        this(handlerMapping, applicationContext, environment, projectConfiguration, resolver::resolve, resolver::resolvePage,
+    private MuonicaEndpointScanner(
+            RequestMappingHandlerMapping handlerMapping,
+            ApplicationContext applicationContext,
+            Environment environment,
+            MuonicaDocumentation projectConfiguration,
+            DocumentationResolver resolver) {
+        this(
+                handlerMapping,
+                applicationContext,
+                environment,
+                projectConfiguration,
+                resolver::resolve,
+                resolver::resolvePage,
                 resolver.strict());
     }
 
-    MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment, MuonicaDocumentation projectConfiguration,
+    MuonicaEndpointScanner(
+            RequestMappingHandlerMapping handlerMapping,
+            ApplicationContext applicationContext,
+            Environment environment,
+            MuonicaDocumentation projectConfiguration,
             Function<AnnotatedElement, DocumentationResolution> documentationResolver) {
-        this(handlerMapping, applicationContext, environment, projectConfiguration, documentationResolver,
+        this(
+                handlerMapping,
+                applicationContext,
+                environment,
+                projectConfiguration,
+                documentationResolver,
                 page -> DocumentationResolution.empty(),
                 environment.getProperty("muonica.documentation.strict", Boolean.class, true));
     }
 
-    MuonicaEndpointScanner(RequestMappingHandlerMapping handlerMapping, ApplicationContext applicationContext,
-            Environment environment, MuonicaDocumentation projectConfiguration,
+    MuonicaEndpointScanner(
+            RequestMappingHandlerMapping handlerMapping,
+            ApplicationContext applicationContext,
+            Environment environment,
+            MuonicaDocumentation projectConfiguration,
             Function<AnnotatedElement, DocumentationResolution> documentationResolver,
             Function<MuonicaDocumentation.Page, DocumentationResolution> pageResolver,
             boolean documentationStrict) {
@@ -79,8 +107,10 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
         this.projectConfiguration = projectConfiguration;
         this.documentationResolver = documentationResolver;
         this.pageResolver = pageResolver;
-        this.documentationComposer = new DocumentationComposer(
-                environment.getProperty("muonica.documentation.strict", Boolean.class, true));
+        this.documentationComposer =
+                new DocumentationComposer(
+                        environment.getProperty(
+                                "muonica.documentation.strict", Boolean.class, true));
         this.documentationStrict = documentationStrict;
     }
 
@@ -104,8 +134,9 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
 
     private ApiProject buildProject() {
         SchemaResolver schemas = new SchemaResolver();
-        EndpointFactory endpointFactory = new EndpointFactory(
-                applicationContext, schemas, documentationResolver, documentationComposer);
+        EndpointFactory endpointFactory =
+                new EndpointFactory(
+                        applicationContext, schemas, documentationResolver, documentationComposer);
         Class<?> projectClass = projectClass();
         DocumentationResolution projectDocumentation = documentationResolver.apply(projectClass);
         Map<Class<?>, List<ApiEndpoint>> endpoints = new LinkedHashMap<>();
@@ -114,15 +145,26 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
         handlerMapping.getHandlerMethods().entrySet().stream()
                 .filter(entry -> shouldDocument(entry.getValue()))
                 .sorted(Comparator.comparing(entry -> entry.getValue().getBeanType().getName()))
-                .forEach(entry -> collectEndpoints(
-                        entry, endpointFactory, projectDocumentation, endpoints, groupDocumentation));
+                .forEach(entry ->
+                        collectEndpoints(
+                                entry,
+                                endpointFactory,
+                                projectDocumentation,
+                                endpoints,
+                                groupDocumentation));
 
-        List<ApiGroup> groups = endpoints.entrySet().stream()
-                .map(entry -> group(entry.getKey(), entry.getValue(), groupDocumentation.get(entry.getKey())))
-                .sorted(Comparator.comparing(ApiGroup::name))
-                .toList();
+        List<ApiGroup> groups =
+                endpoints.entrySet().stream()
+                        .map(entry ->
+                                group(
+                                        entry.getKey(),
+                                        entry.getValue(),
+                                        groupDocumentation.get(entry.getKey())))
+                        .sorted(Comparator.comparing(ApiGroup::name))
+                        .toList();
         DocumentationPages pages = documentationPages(groups);
-        List<DocumentationWarning> documentationWarnings = new ArrayList<>(projectDocumentation.warnings());
+        List<DocumentationWarning> documentationWarnings =
+                new ArrayList<>(projectDocumentation.warnings());
         documentationWarnings.addAll(pages.warnings());
         return new ApiProject(
                 projectConfiguration.title(),
@@ -149,7 +191,11 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
                 continue;
             }
             if (!titles.add(page.title())) {
-                pageProblem(warnings, "DUPLICATE_PAGE_TITLE", page.title(), null,
+                pageProblem(
+                        warnings,
+                        "DUPLICATE_PAGE_TITLE",
+                        page.title(),
+                        null,
                         "Documentation page titles must be unique: " + page.title());
                 skippedWarnings.addAll(warnings);
                 continue;
@@ -157,13 +203,22 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
             List<DocumentationBlock> blocks = new ArrayList<>();
             for (DocumentationBlock block : resolution.blocks()) {
                 if (block.type().equals("slot")) {
-                    pageProblem(warnings, "INVALID_PAGE_SLOT", source(block, page.title()), line(block),
+                    pageProblem(
+                            warnings,
+                            "INVALID_PAGE_SLOT",
+                            source(block, page.title()),
+                            line(block),
                             "Documentation pages cannot contain endpoint slots");
                     continue;
                 }
                 if (block.type().equals("endpoint") && !documentedEndpoint(block, groups)) {
-                    String reference = block.attributes().get("method") + " " + block.attributes().get("path");
-                    pageProblem(warnings, "UNKNOWN_ENDPOINT_REFERENCE", source(block, page.title()), line(block),
+                    String reference =
+                            block.attributes().get("method") + " " + block.attributes().get("path");
+                    pageProblem(
+                            warnings,
+                            "UNKNOWN_ENDPOINT_REFERENCE",
+                            source(block, page.title()),
+                            line(block),
                             "No documented endpoint matches " + reference);
                     continue;
                 }
@@ -178,10 +233,15 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
         return new DocumentationPages(pages, skippedWarnings);
     }
 
-    private void pageProblem(List<DocumentationWarning> warnings, String type, String resource, Integer line,
+    private void pageProblem(
+            List<DocumentationWarning> warnings,
+            String type,
+            String resource,
+            Integer line,
             String message) {
         if (documentationStrict) {
-            throw new IllegalStateException(message + " (" + resource + (line == null ? "" : ":" + line) + ")");
+            throw new IllegalStateException(
+                    message + " (" + resource + (line == null ? "" : ":" + line) + ")");
         }
         warnings.add(new DocumentationWarning(type, resource, line, message));
     }
@@ -191,7 +251,8 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
         String path = String.valueOf(block.attributes().get("path"));
         return groups.stream()
                 .flatMap(group -> group.endpoints().stream())
-                .anyMatch(endpoint -> endpoint.method().equalsIgnoreCase(method) && endpoint.path().equals(path));
+                .anyMatch(endpoint ->
+                        endpoint.method().equalsIgnoreCase(method) && endpoint.path().equals(path));
     }
 
     private static String source(DocumentationBlock block, String fallback) {
@@ -204,29 +265,47 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
         return line instanceof Integer value ? value : null;
     }
 
-    private void collectEndpoints(Map.Entry<RequestMappingInfo, HandlerMethod> entry, EndpointFactory endpointFactory,
-            DocumentationResolution projectDocumentation, Map<Class<?>, List<ApiEndpoint>> endpoints,
+    private void collectEndpoints(
+            Map.Entry<RequestMappingInfo, HandlerMethod> entry,
+            EndpointFactory endpointFactory,
+            DocumentationResolution projectDocumentation,
+            Map<Class<?>, List<ApiEndpoint>> endpoints,
             Map<Class<?>, DocumentationResolution> groupDocumentation) {
         Class<?> controller = entry.getValue().getBeanType();
-        DocumentationResolution documentation = groupDocumentation.computeIfAbsent(controller, documentationResolver);
-        endpoints.computeIfAbsent(controller, ignored -> new ArrayList<>())
-                .addAll(toEndpoints(entry, endpointFactory, projectDocumentation, documentation).toList());
+        DocumentationResolution documentation =
+                groupDocumentation.computeIfAbsent(controller, documentationResolver);
+        endpoints
+                .computeIfAbsent(controller, ignored -> new ArrayList<>())
+                .addAll(
+                        toEndpoints(entry, endpointFactory, projectDocumentation, documentation)
+                                .toList());
     }
 
-    private Stream<ApiEndpoint> toEndpoints(Map.Entry<RequestMappingInfo, HandlerMethod> entry,
-            EndpointFactory endpointFactory, DocumentationResolution projectDocumentation,
+    private Stream<ApiEndpoint> toEndpoints(
+            Map.Entry<RequestMappingInfo, HandlerMethod> entry,
+            EndpointFactory endpointFactory,
+            DocumentationResolution projectDocumentation,
             DocumentationResolution groupDocumentation) {
         RequestMappingInfo mapping = entry.getKey();
         HandlerMethod handler = entry.getValue();
         List<String> paths = mapping.getPatternValues().stream().sorted().toList();
-        List<String> detectedMethods = mapping.getMethodsCondition().getMethods().stream()
-                .map(Enum::name)
-                .sorted()
-                .toList();
+        List<String> detectedMethods =
+                mapping.getMethodsCondition().getMethods().stream()
+                        .map(Enum::name)
+                        .sorted()
+                        .toList();
         List<String> methods = detectedMethods.isEmpty() ? List.of("ANY") : detectedMethods;
-        return paths.stream().flatMap(path -> methods.stream()
-                .map(method -> endpointFactory.create(
-                        method, path, handler, mapping, projectDocumentation, groupDocumentation)));
+        return paths.stream()
+                .flatMap(path ->
+                        methods.stream()
+                                .map(method ->
+                                        endpointFactory.create(
+                                                method,
+                                                path,
+                                                handler,
+                                                mapping,
+                                                projectDocumentation,
+                                                groupDocumentation)));
     }
 
     private static boolean shouldDocument(HandlerMethod handler) {
@@ -237,23 +316,38 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
                 && !handler.getMethod().isAnnotationPresent(MuonicaHidden.class);
     }
 
-    private static ApiGroup group(Class<?> controller, List<ApiEndpoint> endpoints,
+    private static ApiGroup group(
+            Class<?> controller,
+            List<ApiEndpoint> endpoints,
             DocumentationResolution documentation) {
         MuonicaGroup annotation = controller.getAnnotation(MuonicaGroup.class);
-        String name = annotation != null && !annotation.name().isBlank()
-                ? annotation.name()
-                : controller.getSimpleName();
-        String description = annotation != null && !annotation.description().isBlank()
-                ? annotation.description()
-                : null;
-        List<ApiEndpoint> sortedEndpoints = endpoints.stream()
-                .sorted(Comparator.comparing(ApiEndpoint::path).thenComparing(ApiEndpoint::method))
-                .toList();
-        return new ApiGroup(name, description, sortedEndpoints, documentation.blocks(), documentation.warnings());
+        String name =
+                annotation != null && !annotation.name().isBlank()
+                        ? annotation.name()
+                        : controller.getSimpleName();
+        String description =
+                annotation != null && !annotation.description().isBlank()
+                        ? annotation.description()
+                        : null;
+        List<ApiEndpoint> sortedEndpoints =
+                endpoints.stream()
+                        .sorted(
+                                Comparator.comparing(ApiEndpoint::path)
+                                        .thenComparing(ApiEndpoint::method))
+                        .toList();
+        return new ApiGroup(
+                name,
+                description,
+                sortedEndpoints,
+                documentation.blocks(),
+                documentation.warnings());
     }
 
     private Class<?> projectClass() {
-        return applicationContext.getBeansWithAnnotation(SpringBootConfiguration.class).keySet().stream()
+        return applicationContext
+                .getBeansWithAnnotation(SpringBootConfiguration.class)
+                .keySet()
+                .stream()
                 .map(this::userClass)
                 .filter(type -> type != null)
                 .sorted(Comparator.comparing(Class::getName))
@@ -266,10 +360,14 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
         return type == null ? null : ClassUtils.getUserClass(type);
     }
 
-    private record DocumentationPages(List<ApiDocumentationPage> pages, List<DocumentationWarning> warnings) {
-    }
+    private record DocumentationPages(
+            List<ApiDocumentationPage> pages, List<DocumentationWarning> warnings) {}
 
-    private static DocumentationResolver documentationResolver(ApplicationContext applicationContext, Environment environment) {
-        return new DocumentationResolver(new DocumentationFileLoader(applicationContext), new DocumentationParser(), environment);
+    private static DocumentationResolver documentationResolver(
+            ApplicationContext applicationContext, Environment environment) {
+        return new DocumentationResolver(
+                new DocumentationFileLoader(applicationContext),
+                new DocumentationParser(),
+                environment);
     }
 }

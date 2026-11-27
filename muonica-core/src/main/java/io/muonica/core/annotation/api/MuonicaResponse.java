@@ -11,8 +11,12 @@ import java.lang.annotation.Target;
 @Repeatable(MuonicaResponses.class)
 public @interface MuonicaResponse {
     int status();
+
     String description();
+
     String contentType() default "";
+
     Class<?> body() default Void.class;
+
     MuonicaResponseHeader[] headers() default {};
 }

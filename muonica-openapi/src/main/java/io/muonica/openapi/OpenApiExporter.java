@@ -24,21 +24,34 @@ public final class OpenApiExporter {
         putIfNotBlank(info, "description", project.description());
         document.put("info", info);
         if (!project.servers().isEmpty()) {
-            document.put("servers", project.servers().stream().map(server -> {
-                Map<String, Object> value = new LinkedHashMap<>();
-                value.put("url", server.url());
-                putIfNotBlank(value, "description", server.description());
-                return value;
-            }).toList());
+            document.put(
+                    "servers",
+                    project.servers().stream()
+                            .map(server -> {
+                                Map<String, Object> value = new LinkedHashMap<>();
+                                value.put("url", server.url());
+                                putIfNotBlank(value, "description", server.description());
+                                return value;
+                            })
+                            .toList());
         }
 
         Map<String, Object> paths = new TreeMap<>();
-        project.groups().forEach(group -> group.endpoints().forEach(endpoint -> {
-            if ("ANY".equals(endpoint.method())) return;
-            @SuppressWarnings("unchecked")
-            Map<String, Object> pathItem = (Map<String, Object>) paths.computeIfAbsent(endpoint.path(), ignored -> new LinkedHashMap<>());
-            pathItem.put(endpoint.method().toLowerCase(), operation(endpoint, group.name()));
-        }));
+        project.groups()
+                .forEach(group ->
+                        group.endpoints()
+                                .forEach(endpoint -> {
+                                    if ("ANY".equals(endpoint.method())) return;
+                                    @SuppressWarnings("unchecked")
+                                    Map<String, Object> pathItem =
+                                            (Map<String, Object>)
+                                                    paths.computeIfAbsent(
+                                                            endpoint.path(),
+                                                            ignored -> new LinkedHashMap<>());
+                                    pathItem.put(
+                                            endpoint.method().toLowerCase(),
+                                            operation(endpoint, group.name()));
+                                }));
         document.put("paths", paths);
 
         Map<String, Object> components = new LinkedHashMap<>();
@@ -46,7 +59,8 @@ public final class OpenApiExporter {
         project.schemas().forEach((name, schema) -> schemas.put(name, schema(schema)));
         if (!schemas.isEmpty()) components.put("schemas", schemas);
         Map<String, Object> securitySchemes = new TreeMap<>();
-        project.securitySchemes().forEach(scheme -> securitySchemes.put(scheme.name(), securityScheme(scheme)));
+        project.securitySchemes()
+                .forEach(scheme -> securitySchemes.put(scheme.name(), securityScheme(scheme)));
         if (!securitySchemes.isEmpty()) components.put("securitySchemes", securitySchemes);
         if (!components.isEmpty()) document.put("components", components);
         return document;
@@ -59,7 +73,8 @@ public final class OpenApiExporter {
         putIfNotBlank(operation, "summary", endpoint.summary());
         putIfNotBlank(operation, "description", endpoint.description());
         if (!endpoint.parameters().isEmpty()) {
-            operation.put("parameters", endpoint.parameters().stream().map(this::parameter).toList());
+            operation.put(
+                    "parameters", endpoint.parameters().stream().map(this::parameter).toList());
         }
         if (endpoint.request() != null) {
             Map<String, Object> request = new LinkedHashMap<>();
@@ -69,11 +84,20 @@ public final class OpenApiExporter {
             operation.put("requestBody", request);
         }
         Map<String, Object> responses = new TreeMap<>();
-        endpoint.responses().forEach(response -> responses.put(response.statusCode(), response(response)));
+        endpoint.responses()
+                .forEach(response -> responses.put(response.statusCode(), response(response)));
         operation.put("responses", responses);
         if (!endpoint.securityRequirements().isEmpty()) {
-            operation.put("security", endpoint.securityRequirements().stream().map(requirementGroup -> requirementGroup.stream()
-                    .collect(LinkedHashMap::new, (map, name) -> map.put(name, List.of()), LinkedHashMap::putAll)).toList());
+            operation.put(
+                    "security",
+                    endpoint.securityRequirements().stream()
+                            .map(requirementGroup ->
+                                    requirementGroup.stream()
+                                            .collect(
+                                                    LinkedHashMap::new,
+                                                    (map, name) -> map.put(name, List.of()),
+                                                    LinkedHashMap::putAll))
+                            .toList());
         }
         if (!endpoint.badges().isEmpty()) operation.put("x-muonica-badges", endpoint.badges());
         return operation;
@@ -91,7 +115,11 @@ public final class OpenApiExporter {
 
     private Map<String, Object> response(ApiResponse response) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("description", response.description() == null || response.description().isBlank() ? "Response" : response.description());
+        result.put(
+                "description",
+                response.description() == null || response.description().isBlank()
+                        ? "Response"
+                        : response.description());
         if (!response.content().isEmpty()) result.put("content", content(response.content()));
         if (!response.headers().isEmpty()) {
             Map<String, Object> headers = new TreeMap<>();
@@ -110,7 +138,8 @@ public final class OpenApiExporter {
 
     private Map<String, Object> content(Map<String, ApiSchema> schemas) {
         Map<String, Object> content = new TreeMap<>();
-        schemas.forEach((contentType, schema) -> content.put(contentType, Map.of("schema", schema(schema))));
+        schemas.forEach((contentType, schema) ->
+                content.put(contentType, Map.of("schema", schema(schema))));
         return content;
     }
 
@@ -119,18 +148,29 @@ public final class OpenApiExporter {
         if (schema.ref() != null && !schema.ref().isBlank()) {
             result.put("$ref", "#/components/schemas/" + schema.ref());
             putIfNotBlank(result, "description", schema.description());
-            if (schema.example() != null) result.put("examples", List.of(coerce(schema.example(), schema)));
-            if (schema.defaultValue() != null) result.put("default", coerce(schema.defaultValue(), schema));
+            if (schema.example() != null)
+                result.put("examples", List.of(coerce(schema.example(), schema)));
+            if (schema.defaultValue() != null)
+                result.put("default", coerce(schema.defaultValue(), schema));
             return result;
         }
         putIfNotBlank(result, "type", schema.type());
         putIfNotBlank(result, "format", schema.format());
         putIfNotBlank(result, "description", schema.description());
-        if (schema.example() != null) result.put("examples", List.of(coerce(schema.example(), schema)));
-        if (schema.defaultValue() != null) result.put("default", coerce(schema.defaultValue(), schema));
-        if (!schema.properties().isEmpty()) result.put("properties", schema.properties().entrySet().stream()
-                .collect(LinkedHashMap::new, (map, item) -> map.put(item.getKey(), schema(item.getValue())), LinkedHashMap::putAll));
-        if (!schema.requiredProperties().isEmpty()) result.put("required", schema.requiredProperties());
+        if (schema.example() != null)
+            result.put("examples", List.of(coerce(schema.example(), schema)));
+        if (schema.defaultValue() != null)
+            result.put("default", coerce(schema.defaultValue(), schema));
+        if (!schema.properties().isEmpty())
+            result.put(
+                    "properties",
+                    schema.properties().entrySet().stream()
+                            .collect(
+                                    LinkedHashMap::new,
+                                    (map, item) -> map.put(item.getKey(), schema(item.getValue())),
+                                    LinkedHashMap::putAll));
+        if (!schema.requiredProperties().isEmpty())
+            result.put("required", schema.requiredProperties());
         if (schema.items() != null) result.put("items", schema(schema.items()));
         if (!schema.enumValues().isEmpty()) result.put("enum", schema.enumValues());
         if (schema.minLength() != null) result.put("minLength", schema.minLength());
@@ -164,7 +204,9 @@ public final class OpenApiExporter {
         if ("array".equals(schema.type()) && trimmed.startsWith("[") && trimmed.endsWith("]")) {
             String body = trimmed.substring(1, trimmed.length() - 1).trim();
             if (body.isEmpty()) return List.of();
-            return splitJsonElements(body).stream().map(item -> coerce(item, schema.items())).toList();
+            return splitJsonElements(body).stream()
+                    .map(item -> coerce(item, schema.items()))
+                    .toList();
         }
         try {
             if ("integer".equals(schema.type())) return Long.valueOf(value);
@@ -183,7 +225,8 @@ public final class OpenApiExporter {
         boolean quoted = false;
         for (int index = 0; index < value.length(); index++) {
             char character = value.charAt(index);
-            if (character == '"' && (index == 0 || value.charAt(index - 1) != '\\')) quoted = !quoted;
+            if (character == '"' && (index == 0 || value.charAt(index - 1) != '\\'))
+                quoted = !quoted;
             if (quoted) continue;
             if (character == '[' || character == '{') depth++;
             else if (character == ']' || character == '}') depth--;

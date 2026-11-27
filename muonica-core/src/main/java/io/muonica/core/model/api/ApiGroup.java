@@ -4,7 +4,11 @@ import io.muonica.core.model.documentation.DocumentationBlock;
 import io.muonica.core.model.documentation.DocumentationWarning;
 import java.util.List;
 
-public record ApiGroup(String name, String description, List<ApiEndpoint> endpoints, List<DocumentationBlock> documentationBlocks,
+public record ApiGroup(
+        String name,
+        String description,
+        List<ApiEndpoint> endpoints,
+        List<DocumentationBlock> documentationBlocks,
         List<DocumentationWarning> documentationWarnings) {
     public ApiGroup {
         endpoints = List.copyOf(endpoints);
@@ -12,11 +16,18 @@ public record ApiGroup(String name, String description, List<ApiEndpoint> endpoi
         documentationWarnings = List.copyOf(documentationWarnings);
     }
 
-    public ApiGroup(String name, String description, List<ApiEndpoint> endpoints, List<DocumentationBlock> documentationBlocks) {
+    public ApiGroup(
+            String name,
+            String description,
+            List<ApiEndpoint> endpoints,
+            List<DocumentationBlock> documentationBlocks) {
         this(name, description, endpoints, documentationBlocks, List.of());
     }
 
-    public ApiGroup(String name, List<ApiEndpoint> endpoints, List<DocumentationBlock> documentationBlocks) {
+    public ApiGroup(
+            String name,
+            List<ApiEndpoint> endpoints,
+            List<DocumentationBlock> documentationBlocks) {
         this(name, null, endpoints, documentationBlocks);
     }
 }

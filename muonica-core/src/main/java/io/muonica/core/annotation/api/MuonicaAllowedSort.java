@@ -8,4 +8,6 @@ import java.lang.annotation.Target;
 /** Declares the sortable properties accepted by a Spring Data Pageable parameter. */
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface MuonicaAllowedSort { String[] value(); }
+public @interface MuonicaAllowedSort {
+    String[] value();
+}

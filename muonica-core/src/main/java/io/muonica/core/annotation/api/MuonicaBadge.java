@@ -10,4 +10,6 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 @Repeatable(MuonicaBadges.class)
-public @interface MuonicaBadge { String value(); }
+public @interface MuonicaBadge {
+    String value();
+}

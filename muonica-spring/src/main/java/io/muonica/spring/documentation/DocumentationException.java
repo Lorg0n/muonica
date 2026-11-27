@@ -12,7 +12,15 @@ final class DocumentationException extends RuntimeException {
         this.line = line;
     }
 
-    String type() { return type; }
-    String resource() { return resource; }
-    Integer line() { return line; }
+    String type() {
+        return type;
+    }
+
+    String resource() {
+        return resource;
+    }
+
+    Integer line() {
+        return line;
+    }
 }

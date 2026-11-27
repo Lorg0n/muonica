@@ -9,9 +9,14 @@ import {
     normalizeBearerToken,
     saveAuthorization,
     sendEndpointRequest,
-    securityGroupsFor
+    securityGroupsFor,
 } from "../../main/resources/META-INF/muonica/js/api.js";
-import { curlFor, pathValuesFor, renderMarkdown, renderShell } from "../../main/resources/META-INF/muonica/js/render.js";
+import {
+    curlFor,
+    pathValuesFor,
+    renderMarkdown,
+    renderShell,
+} from "../../main/resources/META-INF/muonica/js/render.js";
 import { documentationBadges } from "../../main/resources/META-INF/muonica/js/components/common.js";
 import { validateParameters } from "../../main/resources/META-INF/muonica/js/features/request.js";
 
@@ -19,12 +24,29 @@ test("endpoint groups reveal the current operation and search matches", () => {
     const group = project.groups[0];
     const selected = { group, endpoint: group.endpoints[0], key: "0:0" };
     const collapsed = { endpointGroupsOpen: new Map([["0", false]]) };
-    assert.match(renderShell(project, undefined, ""), /data-endpoint-group="0">/);
-    assert.match(renderShell(project, selected, ""), /data-endpoint-group="0" open>/);
-    assert.match(renderShell(project, selected, "", false, collapsed), /data-endpoint-group="0">/);
+    assert.match(
+        renderShell(project, undefined, ""),
+        /data-endpoint-group="0">/,
+    );
+    assert.match(
+        renderShell(project, selected, ""),
+        /data-endpoint-group="0" open>/,
+    );
+    assert.match(
+        renderShell(project, selected, "", false, collapsed),
+        /data-endpoint-group="0">/,
+    );
     assert.equal(
-        [...renderShell(project, selected, "/users", true, collapsed).matchAll(/data-endpoint-group="0" open>/g)].length,
-        2
+        [
+            ...renderShell(
+                project,
+                selected,
+                "/users",
+                true,
+                collapsed,
+            ).matchAll(/data-endpoint-group="0" open>/g),
+        ].length,
+        2,
     );
 });
 
@@ -39,89 +61,172 @@ const project = {
             properties: {
                 id: { type: "string", format: "uuid" },
                 role: { type: "string", enumValues: ["ADMIN", "MEMBER"] },
-                addresses: { type: "array", items: { ref: "Address" } }
-            }
+                addresses: { type: "array", items: { ref: "Address" } },
+            },
         },
         Address: {
             type: "object",
             properties: {
-                city: { type: "string", minLength: 2, maxLength: 100, pattern: "[A-Za-z ]+" }
-            }
-        }
-    },
-    securitySchemes: [{
-        name: "bearerAuth",
-        type: "HTTP",
-        scheme: "bearer",
-        bearerFormat: "JWT",
-        parameterName: "Authorization",
-        parameterLocation: "HEADER"
-    }],
-    documentationPages: [{
-        title: "Getting started",
-        blocks: [
-            { type: "markdown", content: "# Start here", attributes: {}, origin: "USER" },
-            { type: "endpoint", content: "", attributes: { method: "GET", path: "/users/{id}" }, origin: "USER" }
-        ],
-        warnings: []
-    }],
-    groups: [{
-        name: "Users",
-        endpoints: [{
-            method: "GET",
-            path: "/users/{id}",
-            summary: "Get user",
-            description: "Returns the full user record.",
-            badges: ["ADMIN", "beta", "custom <tag>", "admin"],
-            parameters: [{
-                name: "id",
-                location: "PATH",
-                required: true,
-                description: "Numeric user identifier.",
-                schema: { type: "integer", format: "int64" }
-            }, {
-                name: "includeInactive",
-                location: "QUERY",
-                required: false,
-                description: "Include inactive users.",
-                schema: { type: "boolean" }
-            }, {
-                name: "X-Request-Id",
-                location: "HEADER",
-                required: false,
-                description: "Request correlation id.",
-                schema: { type: "string" }
-            }, {
-                name: "theme",
-                location: "COOKIE",
-                required: false,
-                description: "Preferred theme.",
-                schema: { type: "string" }
-            }],
-            request: {
-                description: "Send a JSON request to this endpoint.",
-                content: { "application/json": { type: "object", properties: { include: { type: "boolean" } } } }
+                city: {
+                    type: "string",
+                    minLength: 2,
+                    maxLength: 100,
+                    pattern: "[A-Za-z ]+",
+                },
             },
-            responses: [
-                { statusCode: "200", description: "User returned", content: { "application/json": { type: "object", properties: { id: { type: "integer" } } } } },
-                { statusCode: "404", description: "User not found", content: {} }
+        },
+    },
+    securitySchemes: [
+        {
+            name: "bearerAuth",
+            type: "HTTP",
+            scheme: "bearer",
+            bearerFormat: "JWT",
+            parameterName: "Authorization",
+            parameterLocation: "HEADER",
+        },
+    ],
+    documentationPages: [
+        {
+            title: "Getting started",
+            blocks: [
+                {
+                    type: "markdown",
+                    content: "# Start here",
+                    attributes: {},
+                    origin: "USER",
+                },
+                {
+                    type: "endpoint",
+                    content: "",
+                    attributes: { method: "GET", path: "/users/{id}" },
+                    origin: "USER",
+                },
             ],
-            securityRequirements: ["bearerAuth"],
-            documentationBlocks: [
-                { type: "markdown", content: "Returns the full user record.", attributes: {}, origin: "USER" },
-                { type: "notice", content: "Deleted users are not returned.", attributes: { level: "warning" }, origin: "USER" },
-                { type: "slot", content: "", attributes: { name: "responses" }, origin: "GENERATED" },
-                { type: "slot", content: "", attributes: { name: "request" }, origin: "GENERATED" },
-                { type: "slot", content: "", attributes: { name: "parameters" }, origin: "GENERATED" },
-                { type: "slot", content: "", attributes: { name: "security" }, origin: "GENERATED" },
-                { type: "diagram", content: "A -> B: request", attributes: { renderer: "sequence" }, origin: "USER" }
-            ]
-        }]
-    }]
+            warnings: [],
+        },
+    ],
+    groups: [
+        {
+            name: "Users",
+            endpoints: [
+                {
+                    method: "GET",
+                    path: "/users/{id}",
+                    summary: "Get user",
+                    description: "Returns the full user record.",
+                    badges: ["ADMIN", "beta", "custom <tag>", "admin"],
+                    parameters: [
+                        {
+                            name: "id",
+                            location: "PATH",
+                            required: true,
+                            description: "Numeric user identifier.",
+                            schema: { type: "integer", format: "int64" },
+                        },
+                        {
+                            name: "includeInactive",
+                            location: "QUERY",
+                            required: false,
+                            description: "Include inactive users.",
+                            schema: { type: "boolean" },
+                        },
+                        {
+                            name: "X-Request-Id",
+                            location: "HEADER",
+                            required: false,
+                            description: "Request correlation id.",
+                            schema: { type: "string" },
+                        },
+                        {
+                            name: "theme",
+                            location: "COOKIE",
+                            required: false,
+                            description: "Preferred theme.",
+                            schema: { type: "string" },
+                        },
+                    ],
+                    request: {
+                        description: "Send a JSON request to this endpoint.",
+                        content: {
+                            "application/json": {
+                                type: "object",
+                                properties: { include: { type: "boolean" } },
+                            },
+                        },
+                    },
+                    responses: [
+                        {
+                            statusCode: "200",
+                            description: "User returned",
+                            content: {
+                                "application/json": {
+                                    type: "object",
+                                    properties: { id: { type: "integer" } },
+                                },
+                            },
+                        },
+                        {
+                            statusCode: "404",
+                            description: "User not found",
+                            content: {},
+                        },
+                    ],
+                    securityRequirements: ["bearerAuth"],
+                    documentationBlocks: [
+                        {
+                            type: "markdown",
+                            content: "Returns the full user record.",
+                            attributes: {},
+                            origin: "USER",
+                        },
+                        {
+                            type: "notice",
+                            content: "Deleted users are not returned.",
+                            attributes: { level: "warning" },
+                            origin: "USER",
+                        },
+                        {
+                            type: "slot",
+                            content: "",
+                            attributes: { name: "responses" },
+                            origin: "GENERATED",
+                        },
+                        {
+                            type: "slot",
+                            content: "",
+                            attributes: { name: "request" },
+                            origin: "GENERATED",
+                        },
+                        {
+                            type: "slot",
+                            content: "",
+                            attributes: { name: "parameters" },
+                            origin: "GENERATED",
+                        },
+                        {
+                            type: "slot",
+                            content: "",
+                            attributes: { name: "security" },
+                            origin: "GENERATED",
+                        },
+                        {
+                            type: "diagram",
+                            content: "A -> B: request",
+                            attributes: { renderer: "sequence" },
+                            origin: "USER",
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
 };
 
 test("renders markdown as editorial content", () => {
-    const html = renderMarkdown("## Details\n\nUse **this** value.\n\n> Keep it stable.\n\n```json\n{\"ok\": true}\n```");
+    const html = renderMarkdown(
+        '## Details\n\nUse **this** value.\n\n> Keep it stable.\n\n```json\n{"ok": true}\n```',
+    );
 
     assert.match(html, /<h2/);
     assert.match(html, /<strong>this<\/strong>/);
@@ -130,12 +235,34 @@ test("renders markdown as editorial content", () => {
 });
 
 test("renders badges as styled, escaped metadata", () => {
-    const full = documentationBadges(["ADMIN", "beta", "custom <tag>", "admin", "ADMIN!", ""]);
-    assert.match(full, /class="docs-badges" role="list" aria-label="Endpoint badges"/);
-    assert.match(full, /class="docs-badge docs-badge-admin" role="listitem">ADMIN<\/span>/);
-    assert.match(full, /class="docs-badge docs-badge-beta" role="listitem">beta<\/span>/);
-    assert.match(full, /class="docs-badge docs-badge-neutral" role="listitem">custom &lt;tag&gt;<\/span>/);
-    assert.match(full, /class="docs-badge docs-badge-neutral" role="listitem">ADMIN!<\/span>/);
+    const full = documentationBadges([
+        "ADMIN",
+        "beta",
+        "custom <tag>",
+        "admin",
+        "ADMIN!",
+        "",
+    ]);
+    assert.match(
+        full,
+        /class="docs-badges" role="list" aria-label="Endpoint badges"/,
+    );
+    assert.match(
+        full,
+        /class="docs-badge docs-badge-admin" role="listitem">ADMIN<\/span>/,
+    );
+    assert.match(
+        full,
+        /class="docs-badge docs-badge-beta" role="listitem">beta<\/span>/,
+    );
+    assert.match(
+        full,
+        /class="docs-badge docs-badge-neutral" role="listitem">custom &lt;tag&gt;<\/span>/,
+    );
+    assert.match(
+        full,
+        /class="docs-badge docs-badge-neutral" role="listitem">ADMIN!<\/span>/,
+    );
     assert.equal((full.match(/docs-badge-admin/g) || []).length, 1);
     assert.equal(documentationBadges([" ", null]), "");
 
@@ -146,15 +273,27 @@ test("renders badges as styled, escaped metadata", () => {
 
 test("renders sidebar badges that can switch between inline and stacked layouts", () => {
     const html = renderShell(project, undefined, "");
-    const endpointMarkup = html.match(/<button class="endpoint-link[^>]*data-endpoint="0:0"[\s\S]*?<\/button>/)?.[0];
+    const endpointMarkup = html.match(
+        /<button class="endpoint-link[^>]*data-endpoint="0:0"[\s\S]*?<\/button>/,
+    )?.[0];
 
     assert.ok(endpointMarkup);
-    assert.match(endpointMarkup, /sidebar-endpoint-details min-w-0 flex-1" data-sidebar-endpoint-details/);
-    assert.match(endpointMarkup, /sidebar-endpoint-summary" data-sidebar-endpoint-label>Get user<\/span><\/span><code class="sidebar-endpoint-path block truncate">\/users\/\{id\}<\/code><span class="docs-badges docs-badges-compact"/);
+    assert.match(
+        endpointMarkup,
+        /sidebar-endpoint-details min-w-0 flex-1" data-sidebar-endpoint-details/,
+    );
+    assert.match(
+        endpointMarkup,
+        /sidebar-endpoint-summary" data-sidebar-endpoint-label>Get user<\/span><\/span><code class="sidebar-endpoint-path block truncate">\/users\/\{id\}<\/code><span class="docs-badges docs-badges-compact"/,
+    );
 });
 
 test("renders an endpoint as an article flow", () => {
-    const selected = { group: project.groups[0], endpoint: project.groups[0].endpoints[0], key: "0:0" };
+    const selected = {
+        group: project.groups[0],
+        endpoint: project.groups[0].endpoints[0],
+        key: "0:0",
+    };
     const html = renderShell(project, selected, "");
 
     assert.doesNotMatch(html, /class="brand-logo"/);
@@ -175,10 +314,19 @@ test("renders an endpoint as an article flow", () => {
     assert.doesNotMatch(html, /data-parameter-key="QUERY::includeInactive"/);
     assert.doesNotMatch(html, /<h2 class="section-title">Parameters<\/h2>/);
     assert.match(html, /data-copy="\/users\/\{id\}"/);
-    assert.match(html, /data-table-of-contents aria-label="On this page" hidden/);
+    assert.match(
+        html,
+        /data-table-of-contents aria-label="On this page" hidden/,
+    );
     assert.match(html, /data-preserve-scroll="sidebar-navigation"/);
-    assert.match(html, /data-sidebar-shell[^>]*style="--muonica-sidebar-width: 320px"/);
-    assert.match(html, /data-sidebar-resizer[^>]*aria-valuemin="240"[^>]*aria-valuemax="480"/);
+    assert.match(
+        html,
+        /data-sidebar-shell[^>]*style="--muonica-sidebar-width: 320px"/,
+    );
+    assert.match(
+        html,
+        /data-sidebar-resizer[^>]*aria-valuemin="240"[^>]*aria-valuemax="480"/,
+    );
     assert.match(html, /id="endpoint-url"[^>]*>\/users\/\{id\}</);
     assert.doesNotMatch(html, /Path parameters/);
     assert.match(html, /id="code-curl"/);
@@ -190,19 +338,29 @@ test("renders an endpoint as an article flow", () => {
     const diagramIndex = html.indexOf("Diagram");
     const requestPanelIndex = html.indexOf('<div class="request-panel');
     const parameterIndex = html.indexOf('data-parameter-key="PATH::id"');
-    const codeHeaderIndex = html.indexOf('<div class="panel-header">', requestPanelIndex);
+    const codeHeaderIndex = html.indexOf(
+        '<div class="panel-header">',
+        requestPanelIndex,
+    );
     assert.ok(securityIndex < requestIndex);
     assert.ok(requestIndex < responsesIndex);
     assert.ok(responsesIndex < diagramIndex);
     assert.ok(requestPanelIndex < parameterIndex);
     assert.ok(parameterIndex < codeHeaderIndex);
 
-    const populatedPathHtml = renderShell(project, selected, "", false, { parameterValues: { "PATH::id": "42" } });
+    const populatedPathHtml = renderShell(project, selected, "", false, {
+        parameterValues: { "PATH::id": "42" },
+    });
     assert.match(populatedPathHtml, /id="endpoint-url"[^>]*>\/users\/\{id\}</);
     assert.match(populatedPathHtml, /data-copy="\/users\/\{id\}"/);
-    assert.match(populatedPathHtml, /data-parameter-key="PATH::id"[^>]*value="42"/);
+    assert.match(
+        populatedPathHtml,
+        /data-parameter-key="PATH::id"[^>]*value="42"/,
+    );
 
-    const expandedHtml = renderShell(project, selected, "", false, { optionalParametersOpen: true });
+    const expandedHtml = renderShell(project, selected, "", false, {
+        optionalParametersOpen: true,
+    });
     assert.match(expandedHtml, /data-parameter-key="QUERY::includeInactive"/);
     assert.match(expandedHtml, /data-parameter-key="HEADER::X-Request-Id"/);
     assert.match(expandedHtml, /data-parameter-key="COOKIE::theme"/);
@@ -214,55 +372,100 @@ test("renders an endpoint as an article flow", () => {
 });
 
 test("renders authored pages and endpoint reference actions", () => {
-    const html = renderShell(project, undefined, "", false, { selectedPageIndex: 0 });
+    const html = renderShell(project, undefined, "", false, {
+        selectedPageIndex: 0,
+    });
 
     assert.match(html, /<p class="eyebrow mb-2">Documentation<\/p>/);
-    assert.match(html, /class="documentation-page-link[^>]*data-documentation-page="0"[^>]*aria-current="page"/);
-    assert.match(html, /class="endpoint-link w-full text-left items-start -mx-3 px-3 py-2/);
+    assert.match(
+        html,
+        /class="documentation-page-link[^>]*data-documentation-page="0"[^>]*aria-current="page"/,
+    );
+    assert.match(
+        html,
+        /class="endpoint-link w-full text-left items-start -mx-3 px-3 py-2/,
+    );
     assert.match(html, /<h1 class="endpoint-title[^>]*>Getting started<\/h1>/);
-    assert.match(html, /data-table-of-contents-aside="article" aria-label="Page contents">/);
-    assert.match(html, /data-table-of-contents aria-label="On this page" hidden/);
+    assert.match(
+        html,
+        /data-table-of-contents-aside="article" aria-label="Page contents">/,
+    );
+    assert.match(
+        html,
+        /data-table-of-contents aria-label="On this page" hidden/,
+    );
     assert.match(html, /data-endpoint-reference="0:0"/);
     assert.match(html, /data-page-try="0:0"/);
     assert.match(html, />Try<\/button>/);
     assert.doesNotMatch(html, />Open endpoint<\/button>/);
 
-    const withoutPages = renderShell({...project, documentationPages: []},
-        { group: project.groups[0], endpoint: project.groups[0].endpoints[0], key: "0:0" }, "");
+    const withoutPages = renderShell(
+        { ...project, documentationPages: [] },
+        {
+            group: project.groups[0],
+            endpoint: project.groups[0].endpoints[0],
+            key: "0:0",
+        },
+        "",
+    );
     assert.doesNotMatch(withoutPages, />Documentation<\/p>/);
 });
 
 test("renders filterable schemas as navigation links and a dedicated schema reference", () => {
-    const selected = { group: project.groups[0], endpoint: project.groups[0].endpoints[0], key: "0:0" };
+    const selected = {
+        group: project.groups[0],
+        endpoint: project.groups[0].endpoints[0],
+        key: "0:0",
+    };
     const initialHtml = renderShell(project, selected, "");
 
-    assert.match(initialHtml, /<details class="schemas-section" data-schema-section>/);
+    assert.match(
+        initialHtml,
+        /<details class="schemas-section" data-schema-section>/,
+    );
     assert.match(initialHtml, /class="schema-link" data-schema="UserResponse"/);
     assert.doesNotMatch(initialHtml, /schema-link-selected/);
 
     const schemaHtml = renderShell(project, undefined, "", false, {
         schemasOpen: true,
-        selectedSchemaName: "UserResponse"
+        selectedSchemaName: "UserResponse",
     });
     assert.match(schemaHtml, /data-schema-section open/);
-    assert.match(schemaHtml, /schema-link schema-link-selected" data-schema="UserResponse"/);
-    assert.match(schemaHtml, /<h1 class="endpoint-title[^>]*>UserResponse<\/h1>/);
+    assert.match(
+        schemaHtml,
+        /schema-link schema-link-selected" data-schema="UserResponse"/,
+    );
+    assert.match(
+        schemaHtml,
+        /<h1 class="endpoint-title[^>]*>UserResponse<\/h1>/,
+    );
     assert.match(schemaHtml, /array&lt;Address&gt;/);
     assert.match(schemaHtml, /required/);
     assert.match(schemaHtml, /enum: ADMIN, MEMBER/);
     assert.match(schemaHtml, /&quot;role&quot;.*&quot;ADMIN&quot;/);
-    assert.match(schemaHtml, /class="copy-schema-example copy-code[^>]*data-copy="\{[^>]*aria-label="Copy schema example"/);
+    assert.match(
+        schemaHtml,
+        /class="copy-schema-example copy-code[^>]*data-copy="\{[^>]*aria-label="Copy schema example"/,
+    );
     assert.doesNotMatch(schemaHtml, /id="endpoint-url"/);
 
-    const resizedHtml = renderShell(project, selected, "", false, { sidebarWidth: 410 });
-    assert.match(resizedHtml, /data-sidebar[^>]*style="--muonica-sidebar-width: 410px"/);
+    const resizedHtml = renderShell(project, selected, "", false, {
+        sidebarWidth: 410,
+    });
+    assert.match(
+        resizedHtml,
+        /data-sidebar[^>]*style="--muonica-sidebar-width: 410px"/,
+    );
 
     const filteredHtml = renderShell(project, selected, "city");
     assert.match(filteredHtml, /data-schema="Address"/);
     assert.doesNotMatch(filteredHtml, /data-schema="UserResponse"/);
 
     const mobileHtml = renderShell(project, selected, "", true);
-    assert.match(mobileHtml, /data-preserve-scroll="mobile-navigation"[\s\S]*data-schema="UserResponse"/);
+    assert.match(
+        mobileHtml,
+        /data-preserve-scroll="mobile-navigation"[\s\S]*data-schema="UserResponse"/,
+    );
 });
 
 test("renders scalar response fields when their schemas include empty properties", () => {
@@ -270,37 +473,59 @@ test("renders scalar response fields when their schemas include empty properties
         group: project.groups[0],
         endpoint: {
             ...project.groups[0].endpoints[0],
-            responses: [{
-                statusCode: "200",
-                description: "Order returned",
-                content: {
-                    "application/json": {
-                        type: "object",
-                        properties: {
-                            id: { type: "string", format: "uuid", properties: {} },
-                            total: { type: "number", properties: {} },
-                            paid: { type: "boolean", properties: {} }
-                        }
-                    }
-                }
-            }]
+            responses: [
+                {
+                    statusCode: "200",
+                    description: "Order returned",
+                    content: {
+                        "application/json": {
+                            type: "object",
+                            properties: {
+                                id: {
+                                    type: "string",
+                                    format: "uuid",
+                                    properties: {},
+                                },
+                                total: { type: "number", properties: {} },
+                                paid: { type: "boolean", properties: {} },
+                            },
+                        },
+                    },
+                },
+            ],
         },
-        key: "0:0"
+        key: "0:0",
     };
 
     const html = renderShell(project, selected, "");
 
-    assert.match(html, /<span class="text-sky-300">&quot;id&quot;<\/span>: <span class="text-mint">&quot;00000000-0000-0000-0000-000000000000&quot;<\/span>/);
-    assert.match(html, /<span class="text-sky-300">&quot;total&quot;<\/span>: <span class="text-brand">0<\/span>/);
-    assert.match(html, /<span class="text-sky-300">&quot;paid&quot;<\/span>: <span class="text-brand">true<\/span>/);
-    assert.doesNotMatch(html, /<span class="text-sky-300">&quot;total&quot;<\/span>: \{\}/);
+    assert.match(
+        html,
+        /<span class="text-sky-300">&quot;id&quot;<\/span>: <span class="text-mint">&quot;00000000-0000-0000-0000-000000000000&quot;<\/span>/,
+    );
+    assert.match(
+        html,
+        /<span class="text-sky-300">&quot;total&quot;<\/span>: <span class="text-brand">0<\/span>/,
+    );
+    assert.match(
+        html,
+        /<span class="text-sky-300">&quot;paid&quot;<\/span>: <span class="text-brand">true<\/span>/,
+    );
+    assert.doesNotMatch(
+        html,
+        /<span class="text-sky-300">&quot;total&quot;<\/span>: \{\}/,
+    );
 });
 
 test("renders global authorization controls without exposing credentials in curl", () => {
-    const selected = { group: project.groups[0], endpoint: project.groups[0].endpoints[0], key: "0:0" };
+    const selected = {
+        group: project.groups[0],
+        endpoint: project.groups[0].endpoints[0],
+        key: "0:0",
+    };
     const html = renderShell(project, selected, "", false, {
         authorization: { bearerAuth: "secret-token" },
-        authorizationModalOpen: true
+        authorizationModalOpen: true,
     });
 
     assert.match(html, /id="authorize-btn"/);
@@ -308,7 +533,13 @@ test("renders global authorization controls without exposing credentials in curl
     assert.match(html, /id="authorization-form"/);
     assert.match(html, /value="secret-token"/);
     assert.doesNotMatch(html, /aria-label="Account"/);
-    const curl = curlFor(project.groups[0].endpoints[0], "application/json", "", { "PATH::id": "1" }, project);
+    const curl = curlFor(
+        project.groups[0].endpoints[0],
+        "application/json",
+        "",
+        { "PATH::id": "1" },
+        project,
+    );
     assert.match(curl, /\{\{baseUrl\}\}\/users\/1/);
     assert.doesNotMatch(curl, /api\.muonica\.dev/);
     assert.match(curl, /MUONICA_BEARERAUTH/);
@@ -316,80 +547,199 @@ test("renders global authorization controls without exposing credentials in curl
 });
 
 test("renders configured servers and uses the selected server for curl", () => {
-    const serverProject = {...project, servers: [
-        {url: "https://api.example.com/v1", description: "Production"},
-        {url: "https://staging.example.com", description: "Staging"}
-    ]};
-    const selected = { group: serverProject.groups[0], endpoint: serverProject.groups[0].endpoints[0], key: "0:0" };
-    const html = renderShell(serverProject, selected, "", false, {serverUrl: "https://staging.example.com", serverMenuOpen: true});
+    const serverProject = {
+        ...project,
+        servers: [
+            { url: "https://api.example.com/v1", description: "Production" },
+            { url: "https://staging.example.com", description: "Staging" },
+        ],
+    };
+    const selected = {
+        group: serverProject.groups[0],
+        endpoint: serverProject.groups[0].endpoints[0],
+        key: "0:0",
+    };
+    const html = renderShell(serverProject, selected, "", false, {
+        serverUrl: "https://staging.example.com",
+        serverMenuOpen: true,
+    });
 
     assert.match(html, /id="server-menu-toggle"/);
     assert.match(html, /Request server/);
     assert.match(html, /data-server-url="https:\/\/staging\.example\.com"/);
-    assert.match(curlFor(selected.endpoint, "", "", {}, serverProject, 0, "https://staging.example.com"), /https:\/\/staging\.example\.com\/users/);
+    assert.match(
+        curlFor(
+            selected.endpoint,
+            "",
+            "",
+            {},
+            serverProject,
+            0,
+            "https://staging.example.com",
+        ),
+        /https:\/\/staging\.example\.com\/users/,
+    );
 });
 
 test("uses a valid UUID placeholder for UUID path parameters", () => {
     const endpoint = {
         path: "/orders/{id}",
-        parameters: [{ name: "id", location: "PATH", required: true, schema: { type: "string", format: "uuid" } }]
+        parameters: [
+            {
+                name: "id",
+                location: "PATH",
+                required: true,
+                schema: { type: "string", format: "uuid" },
+            },
+        ],
     };
 
-    assert.deepEqual(pathValuesFor(endpoint), { id: "00000000-0000-0000-0000-000000000000" });
-    assert.match(curlFor(endpoint, "", ""), /\/orders\/00000000-0000-0000-0000-000000000000/);
+    assert.deepEqual(pathValuesFor(endpoint), {
+        id: "00000000-0000-0000-0000-000000000000",
+    });
+    assert.match(
+        curlFor(endpoint, "", ""),
+        /\/orders\/00000000-0000-0000-0000-000000000000/,
+    );
 });
 
 test("builds matching authorization headers and query parameters", () => {
     const securedEndpoint = {
         path: "/users",
-        securityRequirements: ["bearerAuth", "apiKey"]
+        securityRequirements: ["bearerAuth", "apiKey"],
     };
     const securedProject = {
         securitySchemes: [
-            { name: "bearerAuth", type: "HTTP", scheme: "bearer", parameterName: "Authorization", parameterLocation: "HEADER" },
-            { name: "apiKey", type: "API_KEY", parameterName: "key", parameterLocation: "QUERY" }
-        ]
+            {
+                name: "bearerAuth",
+                type: "HTTP",
+                scheme: "bearer",
+                parameterName: "Authorization",
+                parameterLocation: "HEADER",
+            },
+            {
+                name: "apiKey",
+                type: "API_KEY",
+                parameterName: "key",
+                parameterLocation: "QUERY",
+            },
+        ],
     };
 
     assert.equal(normalizeBearerToken(" Bearer abc123 "), "abc123");
-    assert.deepEqual(authorizationForEndpoint(securedEndpoint, securedProject, {
-        bearerAuth: "Bearer abc123",
-        apiKey: "key-value"
-    }, "/users/1"), {
-        path: "/users/1?key=key-value",
-        headers: { Authorization: "Bearer abc123" },
-        cookies: []
-    });
+    assert.deepEqual(
+        authorizationForEndpoint(
+            securedEndpoint,
+            securedProject,
+            {
+                bearerAuth: "Bearer abc123",
+                apiKey: "key-value",
+            },
+            "/users/1",
+        ),
+        {
+            path: "/users/1?key=key-value",
+            headers: { Authorization: "Bearer abc123" },
+            cookies: [],
+        },
+    );
 });
 
 test("applies one AND security group while preserving alternatives", () => {
-    const endpoint = { path: "/admin", securityRequirements: [["bearerAuth", "apiKey"], ["apiKey"]] };
-    const project = { securitySchemes: [
-        { name: "bearerAuth", type: "HTTP", scheme: "bearer", parameterName: "Authorization", parameterLocation: "HEADER" },
-        { name: "apiKey", type: "API_KEY", parameterName: "key", parameterLocation: "QUERY" }
-    ] };
-    assert.deepEqual(securityGroupsFor(endpoint), [["bearerAuth", "apiKey"], ["apiKey"]]);
-    assert.deepEqual(authorizationForEndpoint(endpoint, project, { bearerAuth: "token", apiKey: "key" }, "/admin", 0), {
-        path: "/admin?key=key", headers: { Authorization: "Bearer token" }, cookies: []
-    });
+    const endpoint = {
+        path: "/admin",
+        securityRequirements: [["bearerAuth", "apiKey"], ["apiKey"]],
+    };
+    const project = {
+        securitySchemes: [
+            {
+                name: "bearerAuth",
+                type: "HTTP",
+                scheme: "bearer",
+                parameterName: "Authorization",
+                parameterLocation: "HEADER",
+            },
+            {
+                name: "apiKey",
+                type: "API_KEY",
+                parameterName: "key",
+                parameterLocation: "QUERY",
+            },
+        ],
+    };
+    assert.deepEqual(securityGroupsFor(endpoint), [
+        ["bearerAuth", "apiKey"],
+        ["apiKey"],
+    ]);
+    assert.deepEqual(
+        authorizationForEndpoint(
+            endpoint,
+            project,
+            { bearerAuth: "token", apiKey: "key" },
+            "/admin",
+            0,
+        ),
+        {
+            path: "/admin?key=key",
+            headers: { Authorization: "Bearer token" },
+            cookies: [],
+        },
+    );
     assert.match(curlFor(endpoint, "", "", {}, project, 1), /key/);
-    assert.doesNotMatch(curlFor(endpoint, "", "", {}, project, 1), /Authorization/);
+    assert.doesNotMatch(
+        curlFor(endpoint, "", "", {}, project, 1),
+        /Authorization/,
+    );
 });
 
 test("renders multipart curl and lets fetch receive FormData without a content type", async () => {
-    const endpoint = { method: "POST", path: "/upload", parameters: [], securityRequirements: [], request: {
-        content: { "multipart/form-data": { type: "object", properties: { file: { type: "string", format: "binary" } } } }
-    } };
-    assert.match(curlFor(endpoint, "multipart/form-data", ""), /-F 'file=@<selected-file>'/);
-    assert.doesNotMatch(curlFor(endpoint, "multipart/form-data", '{"file":"wrong"}'), /-d/);
+    const endpoint = {
+        method: "POST",
+        path: "/upload",
+        parameters: [],
+        securityRequirements: [],
+        request: {
+            content: {
+                "multipart/form-data": {
+                    type: "object",
+                    properties: { file: { type: "string", format: "binary" } },
+                },
+            },
+        },
+    };
+    assert.match(
+        curlFor(endpoint, "multipart/form-data", ""),
+        /-F 'file=@<selected-file>'/,
+    );
+    assert.doesNotMatch(
+        curlFor(endpoint, "multipart/form-data", '{"file":"wrong"}'),
+        /-d/,
+    );
     const originalFetch = globalThis.fetch;
     let options;
     try {
-        globalThis.fetch = async (_path, request) => { options = request; return { text: async () => "", ok: true, status: 200, statusText: "OK" }; };
-        await sendEndpointRequest("POST", "/upload", new FormData(), "multipart/form-data", endpoint, { securitySchemes: [] });
+        globalThis.fetch = async (_path, request) => {
+            options = request;
+            return {
+                text: async () => "",
+                ok: true,
+                status: 200,
+                statusText: "OK",
+            };
+        };
+        await sendEndpointRequest(
+            "POST",
+            "/upload",
+            new FormData(),
+            "multipart/form-data",
+            endpoint,
+            { securitySchemes: [] },
+        );
         assert.equal(options.headers["Content-Type"], undefined);
         assert.ok(options.body instanceof FormData);
-    } finally { globalThis.fetch = originalFetch; }
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
 });
 
 test("builds endpoint query, header, and cookie parameters from interactive values", () => {
@@ -398,13 +748,16 @@ test("builds endpoint query, header, and cookie parameters from interactive valu
         "PATH::id": "42",
         "QUERY::includeInactive": "true",
         "HEADER::X-Request-Id": "req-7",
-        "COOKIE::theme": "dark"
+        "COOKIE::theme": "dark",
     };
-    assert.deepEqual(endpointParametersForRequest(endpoint, values, "/users/42"), {
-        path: "/users/42?includeInactive=true",
-        headers: { "X-Request-Id": "req-7" },
-        cookies: [{ name: "theme", value: "dark" }]
-    });
+    assert.deepEqual(
+        endpointParametersForRequest(endpoint, values, "/users/42"),
+        {
+            path: "/users/42?includeInactive=true",
+            headers: { "X-Request-Id": "req-7" },
+            cookies: [{ name: "theme", value: "dark" }],
+        },
+    );
     const curl = curlFor(endpoint, "", "", values, project);
     assert.match(curl, /\/users\/42\?includeInactive=true/);
     assert.match(curl, /-H \"X-Request-Id: req-7\"/);
@@ -415,11 +768,16 @@ test("blocks an empty required interactive parameter", () => {
     const input = {
         dataset: { parameterKey: "PATH::id", parameterRequired: "true" },
         value: "",
-        classList: { toggle: (name, enabled) => { input.invalid = enabled; } }
+        classList: {
+            toggle: (name, enabled) => {
+                input.invalid = enabled;
+            },
+        },
     };
     const error = { dataset: { parameterError: "PATH::id" }, hidden: true };
     const root = {
-        querySelectorAll: selector => selector === "[data-parameter-key]" ? [input] : [error]
+        querySelectorAll: (selector) =>
+            selector === "[data-parameter-key]" ? [input] : [error],
     };
 
     assert.equal(validateParameters(root), false);
@@ -439,12 +797,33 @@ test("clears interactive request cookies after the request completes", async () 
     const previousFetch = globalThis.fetch;
     const cookies = [];
     try {
-        globalThis.document = { set cookie(value) { cookies.push(value); } };
-        globalThis.fetch = async () => ({ text: async () => "", ok: true, status: 200, statusText: "OK" });
-        await sendEndpointRequest("GET", "/users/42", "", null, project.groups[0].endpoints[0], project, {}, {
-            "COOKIE::theme": "dark"
+        globalThis.document = {
+            set cookie(value) {
+                cookies.push(value);
+            },
+        };
+        globalThis.fetch = async () => ({
+            text: async () => "",
+            ok: true,
+            status: 200,
+            statusText: "OK",
         });
-        assert.deepEqual(cookies, ["theme=dark; path=/", "theme=; Max-Age=0; path=/"]);
+        await sendEndpointRequest(
+            "GET",
+            "/users/42",
+            "",
+            null,
+            project.groups[0].endpoints[0],
+            project,
+            {},
+            {
+                "COOKIE::theme": "dark",
+            },
+        );
+        assert.deepEqual(cookies, [
+            "theme=dark; path=/",
+            "theme=; Max-Age=0; path=/",
+        ]);
     } finally {
         if (hadDocument) globalThis.document = previousDocument;
         else delete globalThis.document;
@@ -459,11 +838,26 @@ test("does not include cookies for requests to a configured remote server", asyn
     let request;
     try {
         globalThis.fetch = async (url, options) => {
-            request = {url, options};
-            return {text: async () => "", ok: true, status: 200, statusText: "OK"};
+            request = { url, options };
+            return {
+                text: async () => "",
+                ok: true,
+                status: 200,
+                statusText: "OK",
+            };
         };
-        await sendEndpointRequest("GET", "/users/42", "", null, project.groups[0].endpoints[0], project, {}, {}, 0,
-            "https://api.example.com");
+        await sendEndpointRequest(
+            "GET",
+            "/users/42",
+            "",
+            null,
+            project.groups[0].endpoints[0],
+            project,
+            {},
+            {},
+            0,
+            "https://api.example.com",
+        );
         assert.equal(request.url, "https://api.example.com/users/42");
         assert.equal(request.options.credentials, "same-origin");
     } finally {
@@ -475,12 +869,15 @@ test("does not include cookies for requests to a configured remote server", asyn
 test("persists only non-empty authorization values", () => {
     const values = new Map();
     const storage = {
-        getItem: key => values.get(key) || null,
+        getItem: (key) => values.get(key) || null,
         setItem: (key, value) => values.set(key, value),
-        removeItem: key => values.delete(key)
+        removeItem: (key) => values.delete(key),
     };
 
-    assert.deepEqual(saveAuthorization({ bearerAuth: " token ", empty: "" }, storage), { bearerAuth: "token" });
+    assert.deepEqual(
+        saveAuthorization({ bearerAuth: " token ", empty: "" }, storage),
+        { bearerAuth: "token" },
+    );
     assert.deepEqual(loadAuthorization(storage), { bearerAuth: "token" });
     assert.deepEqual(clearAuthorization(storage), {});
     assert.deepEqual(loadAuthorization(storage), {});
@@ -489,22 +886,41 @@ test("persists only non-empty authorization values", () => {
 test("keeps sparse endpoints calm", () => {
     const sparseProject = {
         ...project,
-        groups: [{
-            name: "Health",
-            endpoints: [{
-                method: "GET",
-                path: "/health",
-                summary: "Health check",
-                description: "Returns service health.",
-                parameters: [],
-                request: null,
-                responses: [],
-                securityRequirements: [],
-                documentationBlocks: [{ type: "slot", content: "", attributes: { name: "request" }, origin: "GENERATED" }]
-            }]
-        }]
+        groups: [
+            {
+                name: "Health",
+                endpoints: [
+                    {
+                        method: "GET",
+                        path: "/health",
+                        summary: "Health check",
+                        description: "Returns service health.",
+                        parameters: [],
+                        request: null,
+                        responses: [],
+                        securityRequirements: [],
+                        documentationBlocks: [
+                            {
+                                type: "slot",
+                                content: "",
+                                attributes: { name: "request" },
+                                origin: "GENERATED",
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
     };
-    const html = renderShell(sparseProject, { group: sparseProject.groups[0], endpoint: sparseProject.groups[0].endpoints[0], key: "0:0" }, "");
+    const html = renderShell(
+        sparseProject,
+        {
+            group: sparseProject.groups[0],
+            endpoint: sparseProject.groups[0].endpoints[0],
+            key: "0:0",
+        },
+        "",
+    );
 
     assert.match(html, /Try this endpoint/);
     assert.doesNotMatch(html, /Authentication/);

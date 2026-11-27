@@ -14,38 +14,64 @@ import java.util.stream.Stream;
 final class PageableParameterResolver {
     private static final String PAGEABLE = "org.springframework.data.domain.Pageable";
 
-    private PageableParameterResolver() {
-    }
+    private PageableParameterResolver() {}
 
     static boolean supports(Parameter parameter) {
         return parameter.getType().getName().equals(PAGEABLE)
-                && isPresent(PAGEABLE, parameter.getDeclaringExecutable().getDeclaringClass().getClassLoader());
+                && isPresent(
+                        PAGEABLE,
+                        parameter.getDeclaringExecutable().getDeclaringClass().getClassLoader());
     }
 
     static List<ApiParameter> resolve(Parameter parameter) {
-        Annotation pageableDefault = annotation(parameter, "org.springframework.data.web.PageableDefault");
+        Annotation pageableDefault =
+                annotation(parameter, "org.springframework.data.web.PageableDefault");
         int page = intAttribute(pageableDefault, "page", 0);
         int size = intAttributeAlias(pageableDefault, "size", "value", 20);
         List<String> sorts = sortDefaults(parameter, pageableDefault);
-        ApiSchema pageSchema = ApiSchema.scalar("integer", "int32").withMetadata(null, null, Integer.toString(page));
-        ApiSchema sizeSchema = ApiSchema.scalar("integer", "int32").withMetadata(null, null, Integer.toString(size));
-        ApiSchema sortSchema = ApiSchema.scalar("string", null).withMetadata(null,
-                sorts.isEmpty() ? null : String.join(",", sorts), sorts.isEmpty() ? null : String.join(",", sorts));
+        ApiSchema pageSchema =
+                ApiSchema.scalar("integer", "int32")
+                        .withMetadata(null, null, Integer.toString(page));
+        ApiSchema sizeSchema =
+                ApiSchema.scalar("integer", "int32")
+                        .withMetadata(null, null, Integer.toString(size));
+        ApiSchema sortSchema =
+                ApiSchema.scalar("string", null)
+                        .withMetadata(
+                                null,
+                                sorts.isEmpty() ? null : String.join(",", sorts),
+                                sorts.isEmpty() ? null : String.join(",", sorts));
 
         MuonicaAllowedSort allowedSort = parameter.getAnnotation(MuonicaAllowedSort.class);
         if (allowedSort != null && allowedSort.value().length > 0) {
-            List<String> values = Stream.of(allowedSort.value())
-                    .filter(value -> !value.isBlank())
-                    .flatMap(value -> Stream.of(value + ",ASC", value + ",DESC"))
-                    .toList();
-            sortSchema = ApiSchema.enumeration("string", values)
-                    .withMetadata(null, sortSchema.example(), sortSchema.defaultValue());
+            List<String> values =
+                    Stream.of(allowedSort.value())
+                            .filter(value -> !value.isBlank())
+                            .flatMap(value -> Stream.of(value + ",ASC", value + ",DESC"))
+                            .toList();
+            sortSchema =
+                    ApiSchema.enumeration("string", values)
+                            .withMetadata(null, sortSchema.example(), sortSchema.defaultValue());
         }
         return List.of(
-                new ApiParameter("page", ApiParameter.ParameterLocation.QUERY, false, "Zero-based page index.", pageSchema),
-                new ApiParameter("size", ApiParameter.ParameterLocation.QUERY, false, "Maximum number of results per page.", sizeSchema),
-                new ApiParameter("sort", ApiParameter.ParameterLocation.QUERY, false,
-                        "Sort property and direction, for example name,ASC.", sortSchema));
+                new ApiParameter(
+                        "page",
+                        ApiParameter.ParameterLocation.QUERY,
+                        false,
+                        "Zero-based page index.",
+                        pageSchema),
+                new ApiParameter(
+                        "size",
+                        ApiParameter.ParameterLocation.QUERY,
+                        false,
+                        "Maximum number of results per page.",
+                        sizeSchema),
+                new ApiParameter(
+                        "sort",
+                        ApiParameter.ParameterLocation.QUERY,
+                        false,
+                        "Sort property and direction, for example name,ASC.",
+                        sortSchema));
     }
 
     private static List<String> sortDefaults(Parameter parameter, Annotation pageableDefault) {
@@ -81,11 +107,14 @@ final class PageableParameterResolver {
         return value instanceof Integer integer ? integer : fallback;
     }
 
-    private static int intAttributeAlias(Annotation annotation, String primary, String alias, int fallback) {
+    private static int intAttributeAlias(
+            Annotation annotation, String primary, String alias, int fallback) {
         int primaryValue = intAttribute(annotation, primary, fallback);
         int aliasValue = intAttribute(annotation, alias, fallback);
         Object primaryDefault = annotationDefault(annotation, primary);
-        return primaryDefault instanceof Integer defaultValue && primaryValue == defaultValue && aliasValue != defaultValue
+        return primaryDefault instanceof Integer defaultValue
+                        && primaryValue == defaultValue
+                        && aliasValue != defaultValue
                 ? aliasValue
                 : primaryValue;
     }
