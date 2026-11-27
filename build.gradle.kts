@@ -2,7 +2,7 @@ import org.gradle.jvm.tasks.Jar
 import org.gradle.api.tasks.Copy
 
 plugins {
-    id("org.springframework.boot") version "4.1.0" apply false
+    id("org.springframework.boot") version "4.2.0" apply false
 }
 
 allprojects {
@@ -19,8 +19,7 @@ subprojects {
         val moduleName = "${project.group}.${project.name.removePrefix("muonica-").replace('-', '.')}"
 
         extensions.configure<JavaPluginExtension> {
-            sourceCompatibility = JavaVersion.VERSION_17
-            targetCompatibility = JavaVersion.VERSION_17
+            toolchain.languageVersion = JavaLanguageVersion.of(27)
         }
 
         tasks.withType<Test>().configureEach {

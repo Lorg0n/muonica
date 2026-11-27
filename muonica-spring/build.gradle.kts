@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(platform("org.springframework.boot:spring-boot-dependencies:4.1.0"))
+    api(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
     api(project(":muonica-core"))
     implementation(project(":muonica-ui"))
     implementation(project(":muonica-openapi"))

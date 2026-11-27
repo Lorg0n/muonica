@@ -2,8 +2,8 @@
 
 ![Version](https://img.shields.io/badge/version-0.1.0--SNAPSHOT-blue)
 ![Status](https://img.shields.io/badge/status-early%20development-yellow)
-![Java](https://img.shields.io/badge/Java-17%2B-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-6DB33F)
+![Java](https://img.shields.io/badge/Java-27%2B-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F)
 ![Build](https://img.shields.io/badge/build-Gradle-02303A)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
@@ -38,7 +38,7 @@ Muonica's Java model is the source of truth. Spring integration, the UI, and Ope
 
 ### Prerequisites
 
-- JDK 17 or newer
+- JDK 27
 - A terminal, or IntelliJ IDEA with Gradle support
 
 The repository includes a Gradle wrapper, so a separate Gradle installation is not required.
