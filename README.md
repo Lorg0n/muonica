@@ -1,10 +1,10 @@
 # Muonica
 
-![Version](https://img.shields.io/badge/version-0.1.0--SNAPSHOT-blue)
-![Status](https://img.shields.io/badge/status-early%20development-yellow)
-![Java](https://img.shields.io/badge/Java-27%2B-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F)
-![Build](https://img.shields.io/badge/build-Gradle-02303A)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.lorg0n/muonica-spring)](https://central.sonatype.com/artifact/io.github.lorg0n/muonica-spring)
+[![Status](https://img.shields.io/badge/status-early%20development-yellow)](https://github.com/Lorg0n/muonica)
+[![Java](https://img.shields.io/badge/Java-27%2B-orange)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F)](https://spring.io/projects/spring-boot)
+[![Build](https://img.shields.io/badge/build-Gradle-02303A)](https://docs.gradle.org/current/userguide/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Muonica is an extensible API documentation library for Spring Boot. It scans Spring MVC applications into a framework-independent model, combines generated API metadata with Markdown written for humans, and exposes both an interactive documentation UI and an OpenAPI 3.1.1 document.
@@ -34,83 +34,37 @@ Muonica's Java model is the source of truth. Spring integration, the UI, and Ope
 - `muonica-ui` — bundled Muonica Pages frontend and static resources.
 - `muonica-demo` — executable Spring Boot application used as a reference implementation and integration test fixture.
 
-## Getting Started (for Developers)
-
-### Prerequisites
-
-- JDK 27
-- A terminal, or IntelliJ IDEA with Gradle support
-
-The repository includes a Gradle wrapper, so a separate Gradle installation is not required.
-
-### Build and test
-
-From the repository root:
-
-```bash
-./gradlew test
-```
-
-To build every module:
-
-```bash
-./gradlew build
-```
-
-To test only the reusable libraries and collect their JARs in one directory, run:
-
-```bash
-./gradlew buildLibraries
-```
-
-The task runs checks for `muonica-core`, `muonica-openapi`, `muonica-ui`, and `muonica-spring`, then copies their JARs to `build/libs` at the repository root. It does not build the demo application.
-
-### Format Java and JavaScript
-
-From the repository root, run `./gradlew spotlessApply` to format Java and JavaScript
-sources, including tests. Run `./gradlew spotlessCheck` to check formatting without
-rewriting files. Java uses Google Java Format in AOSP style. JavaScript uses Prettier
-with four-space indentation and requires Node.js and npm on your PATH.
-
-### Run the demo application
-
-Start the reference Spring Boot application with:
-
-```bash
-./gradlew :muonica-demo:bootRun
-```
-
-Once the application starts, open [http://localhost:8080/docs](http://localhost:8080/docs) to view the generated documentation.
-
-The demo also exposes the underlying representations:
-
-| Endpoint | Description |
-| --- | --- |
-| `/docs` | Redirects to the documentation UI. |
-| `/docs/api` | Returns the Muonica JSON model. |
-| `/docs/openapi.json` | Returns the generated OpenAPI 3.1.1 document. |
-
-Configure another base path when needed:
-
-```yaml
-muonica:
-  web:
-    path: /reference
-```
-
-The UI, JSON model, OpenAPI document, and bundled assets are then served below `/reference`. Leading and trailing slashes are normalized, so `reference/` is equivalent to `/reference` and `/` serves the UI at the application root.
-
 ## Add Muonica to an Application
 
-Add the Spring integration module to the application that should expose documentation. In this multi-module build, the demo uses:
+Muonica 0.1.0 is available on [Maven Central](https://central.sonatype.com/artifact/io.github.lorg0n/muonica-spring). It requires JDK 27 and a servlet-based Spring Boot application. Add the Spring integration module to your application; the core, UI, and OpenAPI modules are included as transitive dependencies.
+
+### Gradle (Kotlin DSL)
 
 ```kotlin
+repositories {
+    mavenCentral()
+}
+
 dependencies {
-    implementation(project(":muonica-spring"))
+    implementation("io.github.lorg0n:muonica-spring:0.1.0")
 }
 ```
 
-Muonica is auto-configured for servlet-based Spring Boot applications. Add project-level metadata in a configuration class:
+### Maven
+
+Add this dependency to `pom.xml`:
+
+```xml
+<dependency>
+    <groupId>io.github.lorg0n</groupId>
+    <artifactId>muonica-spring</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+### Configure your application
+
+Muonica is auto-configured for servlet-based Spring Boot applications. Add project-level metadata in a configuration class, and create `src/main/resources/muonica/index.md`:
 
 ```java
 @Configuration
@@ -193,6 +147,72 @@ Spring MVC application
 ```
 
 The core model remains independent of Spring and OpenAPI. This keeps the scanner, UI, and exporters replaceable without changing the documentation model itself.
+
+## Getting Started (for Developers)
+
+### Prerequisites
+
+- JDK 27
+- A terminal, or IntelliJ IDEA with Gradle support
+
+The repository includes a Gradle wrapper, so a separate Gradle installation is not required.
+
+### Build and test
+
+From the repository root:
+
+```bash
+./gradlew test
+```
+
+To build every module:
+
+```bash
+./gradlew build
+```
+
+To test only the reusable libraries and collect their JARs in one directory, run:
+
+```bash
+./gradlew buildLibraries
+```
+
+The task runs checks for `muonica-core`, `muonica-openapi`, `muonica-ui`, and `muonica-spring`, then copies their JARs to `build/libs` at the repository root. It does not build the demo application.
+
+### Format Java and JavaScript
+
+From the repository root, run `./gradlew spotlessApply` to format Java and JavaScript
+sources, including tests. Run `./gradlew spotlessCheck` to check formatting without
+rewriting files. Java uses Google Java Format in AOSP style. JavaScript uses Prettier
+with four-space indentation and requires Node.js and npm on your PATH.
+
+### Run the demo application
+
+Start the reference Spring Boot application with:
+
+```bash
+./gradlew :muonica-demo:bootRun
+```
+
+Once the application starts, open [http://localhost:8080/docs](http://localhost:8080/docs) to view the generated documentation.
+
+The demo also exposes the underlying representations:
+
+| Endpoint | Description |
+| --- | --- |
+| `/docs` | Redirects to the documentation UI. |
+| `/docs/api` | Returns the Muonica JSON model. |
+| `/docs/openapi.json` | Returns the generated OpenAPI 3.1.1 document. |
+
+Configure another base path when needed:
+
+```yaml
+muonica:
+  web:
+    path: /reference
+```
+
+The UI, JSON model, OpenAPI document, and bundled assets are then served below `/reference`. Leading and trailing slashes are normalized, so `reference/` is equivalent to `/reference` and `/` serves the UI at the application root.
 
 ## Contributing
 
