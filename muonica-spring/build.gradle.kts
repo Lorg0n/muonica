@@ -2,6 +2,14 @@ plugins {
     `java-library`
 }
 
+// The same optional API is needed to compile the library and to compile/run its tests.
+val validationApi = configurations.create("validationApi") {
+    isCanBeConsumed = false
+    isCanBeResolved = false
+}
+configurations.compileOnly { extendsFrom(validationApi) }
+configurations.testImplementation { extendsFrom(validationApi) }
+
 dependencies {
     api(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
     if (providers.gradleProperty("releaseBuild").isPresent) {
@@ -17,10 +25,13 @@ dependencies {
     implementation("org.springframework:spring-webmvc")
     implementation("org.springframework.boot:spring-boot-webmvc")
     compileOnly("org.springframework.data:spring-data-commons")
-    compileOnly("jakarta.validation:jakarta.validation-api")
+    add(validationApi.name, "jakarta.validation:jakarta.validation-api")
     compileOnly("com.fasterxml.jackson.core:jackson-databind")
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation("jakarta.validation:jakarta.validation-api")
+    testImplementation("org.springframework.boot:spring-boot-starter-test") {
+        exclude(group = "com.vaadin.external.google", module = "android-json")
+    }
+    // JSONAssert needs org.json; android-json is affected by CVE-2026-110974.
+    testImplementation("org.json:json:20260814")
     testRuntimeOnly("jakarta.servlet:jakarta.servlet-api")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
