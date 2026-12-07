@@ -10,11 +10,29 @@ import io.muonica.spring.scan.MuonicaEndpointScanner;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 class MuonicaAutoConfigurationTest {
+
+    @Test
+    void canDisableAutoConfiguration() {
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(MuonicaAutoConfiguration.class))
+                .withPropertyValues("muonica.enabled=false")
+                .run(context -> {
+                    assertEquals(0, context.getBeansOfType(MuonicaEndpointScanner.class).size());
+                    assertEquals(
+                            0,
+                            context.getBeansOfType(
+                                            io.muonica.spring.web.MuonicaDocumentationController
+                                                    .class)
+                                    .size());
+                });
+    }
 
     @Test
     void supportsQueryAndCookieApiKeyLocations() {

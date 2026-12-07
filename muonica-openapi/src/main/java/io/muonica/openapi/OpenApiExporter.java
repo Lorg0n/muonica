@@ -8,9 +8,12 @@ import io.muonica.core.model.api.ApiResponse;
 import io.muonica.core.model.api.ApiSchema;
 import io.muonica.core.model.security.ApiSecurityScheme;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** Converts the neutral Muonica model to an OpenAPI 3.1.1 JSON-compatible document. */
@@ -37,20 +40,50 @@ public final class OpenApiExporter {
         }
 
         Map<String, Object> paths = new TreeMap<>();
+        Set<String> operationIds = new HashSet<>();
         project.groups()
                 .forEach(group ->
                         group.endpoints()
                                 .forEach(endpoint -> {
-                                    if ("ANY".equals(endpoint.method())) return;
-                                    @SuppressWarnings("unchecked")
-                                    Map<String, Object> pathItem =
-                                            (Map<String, Object>)
-                                                    paths.computeIfAbsent(
-                                                            endpoint.path(),
-                                                            ignored -> new LinkedHashMap<>());
-                                    pathItem.put(
-                                            endpoint.method().toLowerCase(),
-                                            operation(endpoint, group.name()));
+                                    List<String> methods =
+                                            "ANY".equals(endpoint.method())
+                                                    ? List.of(
+                                                            "get", "put", "post", "delete",
+                                                            "options", "head", "patch", "trace")
+                                                    : List.of(
+                                                            endpoint.method()
+                                                                    .toLowerCase(Locale.ROOT));
+                                    for (String method : methods) {
+                                        @SuppressWarnings("unchecked")
+                                        Map<String, Object> pathItem =
+                                                (Map<String, Object>)
+                                                        paths.computeIfAbsent(
+                                                                endpoint.path(),
+                                                                ignored -> new LinkedHashMap<>());
+                                        if (pathItem.containsKey(method)) {
+                                            throw new IllegalStateException(
+                                                    "Multiple operations map to "
+                                                            + method.toUpperCase(Locale.ROOT)
+                                                            + " "
+                                                            + endpoint.path()
+                                                            + "; OpenAPI cannot represent Spring mapping conditions separately");
+                                        }
+                                        String baseId =
+                                                endpoint.controller() + "_" + endpoint.handler();
+                                        String id = baseId;
+                                        if (!operationIds.add(id)) {
+                                            String suffix =
+                                                    method
+                                                            + "_"
+                                                            + endpoint.path()
+                                                                    .replaceAll(
+                                                                            "[^A-Za-z0-9]+", "_");
+                                            id = baseId + "_" + suffix;
+                                            for (int n = 2; !operationIds.add(id); n++)
+                                                id = baseId + "_" + suffix + "_" + n;
+                                        }
+                                        pathItem.put(method, operation(endpoint, group.name(), id));
+                                    }
                                 }));
         document.put("paths", paths);
 
@@ -66,9 +99,9 @@ public final class OpenApiExporter {
         return document;
     }
 
-    private Map<String, Object> operation(ApiEndpoint endpoint, String group) {
+    private Map<String, Object> operation(ApiEndpoint endpoint, String group, String operationId) {
         Map<String, Object> operation = new LinkedHashMap<>();
-        operation.put("operationId", endpoint.controller() + "_" + endpoint.handler());
+        operation.put("operationId", operationId);
         operation.put("tags", List.of(group));
         putIfNotBlank(operation, "summary", endpoint.summary());
         putIfNotBlank(operation, "description", endpoint.description());
@@ -106,7 +139,7 @@ public final class OpenApiExporter {
     private Map<String, Object> parameter(ApiParameter parameter) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("name", parameter.name());
-        result.put("in", parameter.location().name().toLowerCase());
+        result.put("in", parameter.location().name().toLowerCase(Locale.ROOT));
         result.put("required", parameter.required());
         putIfNotBlank(result, "description", parameter.description());
         result.put("schema", schema(parameter.schema()));
@@ -190,7 +223,7 @@ public final class OpenApiExporter {
         } else {
             result.put("type", "apiKey");
             result.put("name", scheme.parameterName());
-            result.put("in", scheme.parameterLocation().name().toLowerCase());
+            result.put("in", scheme.parameterLocation().name().toLowerCase(Locale.ROOT));
         }
         return result;
     }

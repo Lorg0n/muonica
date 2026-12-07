@@ -54,7 +54,7 @@ final class EndpointFactory {
                 blankToNull(operation == null ? null : operation.description()),
                 payload.parameters(),
                 payload.request(),
-                responseResolver.resolve(method, mapping),
+                responseResolver.resolve(method, mapping, handler.getBeanType()),
                 documentation.blocks(),
                 AnnotationModelResolver.securityRequirements(handler.getBeanType(), method),
                 badges(method),

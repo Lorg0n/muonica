@@ -127,11 +127,19 @@ final class SchemaResolver {
                 if (isRequired(field)) required.add(field.getName());
             }
         } else {
-            for (Field field : type.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
-                        || field.isSynthetic()) continue;
-                properties.put(field.getName(), resolve(field.getGenericType(), field));
-                if (isRequired(field)) required.add(field.getName());
+            List<Class<?>> hierarchy = new ArrayList<>();
+            for (Class<?> current = type;
+                    current != null && current != Object.class;
+                    current = current.getSuperclass()) hierarchy.add(0, current);
+            for (Class<?> current : hierarchy) {
+                for (Field field : current.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                            || java.lang.reflect.Modifier.isTransient(field.getModifiers())
+                            || field.isSynthetic()) continue;
+                    properties.put(field.getName(), resolve(field.getGenericType(), field));
+                    required.remove(field.getName());
+                    if (isRequired(field)) required.add(field.getName());
+                }
             }
         }
         ApiSchema schema = ApiSchema.object(properties, required);
@@ -145,7 +153,7 @@ final class SchemaResolver {
         Long minimum = null;
         Long maximum = null;
         Size size = source.getAnnotation(Size.class);
-        if (size != null) {
+        if (size != null && "string".equals(schema.type()) && !"binary".equals(schema.format())) {
             minLength = size.min();
             maxLength = size.max() == Integer.MAX_VALUE ? null : size.max();
         }

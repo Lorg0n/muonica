@@ -228,3 +228,18 @@ Contributions and improvements are welcome. Before opening a change:
 Muonica's code is licensed under the [Apache License, Version 2.0](LICENSE).
 The project name and branding are covered separately by the
 [trademark and branding policy](TRADEMARKS.md).
+
+### Production access and known limitations
+
+Set `muonica.enabled: false` to disable Muonica auto-configuration and its web endpoints.
+When enabled, protect the documentation endpoints with your application's security configuration
+if the API model must not be public; Muonica does not configure access control. The interactive
+request UI can execute requests with the current user's credentials, subject to browser and server
+security policies.
+
+Schema discovery supports a subset of Java and validation types. In particular, generic DTO type
+arguments, map value schemas, Jackson property customizations and collection size constraints are
+not fully represented. Verify generated contracts for these cases. `ResponseEntity` status codes
+cannot be inferred from its generic return type; declare responses explicitly where appropriate.
+OpenAPI cannot represent multiple Spring mappings with the same HTTP method and path but different
+conditions as separate operations: export reports such collisions instead of silently dropping one.

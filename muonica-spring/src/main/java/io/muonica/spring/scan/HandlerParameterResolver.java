@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ValueConstants;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 
 /** Resolves Spring MVC handler parameters to Muonica parameters and request bodies. */
@@ -65,7 +66,7 @@ final class HandlerParameterResolver {
             return parameter(
                     name(query.name(), query.value(), parameter),
                     ApiParameter.ParameterLocation.QUERY,
-                    query.required(),
+                    required(query.required(), query.defaultValue(), parameter),
                     parameter);
         }
         RequestHeader header = parameter.getAnnotation(RequestHeader.class);
@@ -73,7 +74,7 @@ final class HandlerParameterResolver {
             return parameter(
                     name(header.name(), header.value(), parameter),
                     ApiParameter.ParameterLocation.HEADER,
-                    header.required(),
+                    required(header.required(), header.defaultValue(), parameter),
                     parameter);
         }
         CookieValue cookie = parameter.getAnnotation(CookieValue.class);
@@ -81,10 +82,16 @@ final class HandlerParameterResolver {
             return parameter(
                     name(cookie.name(), cookie.value(), parameter),
                     ApiParameter.ParameterLocation.COOKIE,
-                    cookie.required(),
+                    required(cookie.required(), cookie.defaultValue(), parameter),
                     parameter);
         }
         return null;
+    }
+
+    private static boolean required(boolean required, String defaultValue, Parameter parameter) {
+        return required
+                && ValueConstants.DEFAULT_NONE.equals(defaultValue)
+                && parameter.getType() != java.util.Optional.class;
     }
 
     private ApiParameter parameter(
@@ -109,7 +116,10 @@ final class HandlerParameterResolver {
                         content.put(
                                 type,
                                 schemas.resolve(parameter.getParameterizedType(), parameter)));
-        return new ApiRequest(annotation.required(), null, content);
+        return new ApiRequest(
+                annotation.required() && parameter.getType() != java.util.Optional.class,
+                null,
+                content);
     }
 
     private ApiRequest multipartRequest(Parameter parameter, ApiRequest current) {
@@ -127,11 +137,13 @@ final class HandlerParameterResolver {
                         : new ArrayList<>(currentSchema.requiredProperties());
 
         properties.put(name, schemas.resolve(parameter.getParameterizedType(), parameter));
-        if (annotation.required() && !requiredProperties.contains(name)) {
+        boolean partRequired =
+                annotation.required() && parameter.getType() != java.util.Optional.class;
+        if (partRequired && !requiredProperties.contains(name)) {
             requiredProperties.add(name);
         }
 
-        boolean required = annotation.required() || current != null && current.required();
+        boolean required = partRequired || current != null && current.required();
         ApiSchema schema = ApiSchema.object(properties, requiredProperties);
         return new ApiRequest(required, null, Map.of("multipart/form-data", schema));
     }

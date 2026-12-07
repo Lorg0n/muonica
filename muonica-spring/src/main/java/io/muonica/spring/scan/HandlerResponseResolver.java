@@ -13,25 +13,27 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.HandlerTypePredicate;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 
 /** Resolves inferred, declared, and global Spring MVC responses. */
 final class HandlerResponseResolver {
     private final SchemaResolver schemas;
-    private final List<ApiResponse> globalResponses;
+    private final List<AdviceResponses> globalResponses;
 
     HandlerResponseResolver(ApplicationContext applicationContext, SchemaResolver schemas) {
         this.schemas = schemas;
         this.globalResponses = globalResponses(applicationContext);
     }
 
-    List<ApiResponse> resolve(Method method, RequestMappingInfo mapping) {
+    List<ApiResponse> resolve(Method method, RequestMappingInfo mapping, Class<?> controller) {
         Map<String, ApiResponse> responses = new LinkedHashMap<>();
         String status = statusCode(method);
         ApiSchema returnSchema = schemas.resolve(method.getGenericReturnType());
@@ -44,7 +46,10 @@ final class HandlerResponseResolver {
             ApiResponse resolved = declaredResponse(response, mapping);
             responses.put(resolved.statusCode(), resolved);
         }
-        globalResponses.forEach(response -> responses.putIfAbsent(response.statusCode(), response));
+        globalResponses.stream()
+                .filter(advice -> advice.predicate().test(controller))
+                .flatMap(advice -> advice.responses().stream())
+                .forEach(response -> responses.putIfAbsent(response.statusCode(), response));
         return List.copyOf(responses.values());
     }
 
@@ -59,22 +64,42 @@ final class HandlerResponseResolver {
         return new ApiResponse(status, "Success", content);
     }
 
-    private List<ApiResponse> globalResponses(ApplicationContext applicationContext) {
+    private List<AdviceResponses> globalResponses(ApplicationContext applicationContext) {
         Map<String, Object> adviceBeans = new LinkedHashMap<>();
         addAdviceBeans(applicationContext, adviceBeans, RestControllerAdvice.class);
         addAdviceBeans(applicationContext, adviceBeans, ControllerAdvice.class);
 
-        Map<String, ApiResponse> responses = new LinkedHashMap<>();
-        adviceBeans.values().stream()
+        return adviceBeans.values().stream()
                 .map(ClassUtils::getUserClass)
-                .flatMap(type -> Arrays.stream(type.getMethods()))
-                .filter(method -> method.isAnnotationPresent(ExceptionHandler.class))
-                .flatMap(
-                        method -> Arrays.stream(method.getAnnotationsByType(MuonicaResponse.class)))
-                .map(response -> declaredResponse(response, null))
-                .forEach(response -> responses.putIfAbsent(response.statusCode(), response));
-        return List.copyOf(responses.values());
+                .map(type -> {
+                    ControllerAdvice annotation =
+                            AnnotatedElementUtils.findMergedAnnotation(
+                                    type, ControllerAdvice.class);
+                    if (annotation == null) return null;
+                    HandlerTypePredicate predicate =
+                            HandlerTypePredicate.builder()
+                                    .basePackage(annotation.basePackages())
+                                    .basePackageClass(annotation.basePackageClasses())
+                                    .assignableType(annotation.assignableTypes())
+                                    .annotation(annotation.annotations())
+                                    .build();
+                    List<ApiResponse> responses =
+                            Arrays.stream(type.getMethods())
+                                    .filter(method ->
+                                            method.isAnnotationPresent(ExceptionHandler.class))
+                                    .flatMap(method ->
+                                            Arrays.stream(
+                                                    method.getAnnotationsByType(
+                                                            MuonicaResponse.class)))
+                                    .map(response -> declaredResponse(response, null))
+                                    .toList();
+                    return new AdviceResponses(predicate, responses);
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
     }
+
+    private record AdviceResponses(HandlerTypePredicate predicate, List<ApiResponse> responses) {}
 
     private static <A extends Annotation> void addAdviceBeans(
             ApplicationContext applicationContext,
