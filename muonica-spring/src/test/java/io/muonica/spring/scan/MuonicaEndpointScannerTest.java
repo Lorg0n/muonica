@@ -1,9 +1,11 @@
 package io.muonica.spring.scan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import io.muonica.core.annotation.api.MuonicaGroup;
 import io.muonica.core.annotation.api.MuonicaResponse;
 import io.muonica.core.model.documentation.DocumentationBlock;
 import io.muonica.core.model.documentation.DocumentationWarning;
@@ -29,6 +31,81 @@ import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 class MuonicaEndpointScannerTest {
+
+    @Test
+    void mergesExplicitGroupsAndPreservesControllerDocumentation() throws Exception {
+        RequestMappingHandlerMapping mappings = mock(RequestMappingHandlerMapping.class);
+        when(mappings.getHandlerMethods())
+                .thenReturn(
+                        Map.of(
+                                RequestMappingInfo.paths("/a").methods(RequestMethod.GET).build(),
+                                new HandlerMethod(
+                                        new GroupA(), GroupA.class.getDeclaredMethod("endpoint")),
+                                RequestMappingInfo.paths("/b").methods(RequestMethod.GET).build(),
+                                new HandlerMethod(
+                                        new GroupB(), GroupB.class.getDeclaredMethod("endpoint")),
+                                RequestMappingInfo.paths("/c").methods(RequestMethod.GET).build(),
+                                new HandlerMethod(
+                                        new GroupC(), GroupC.class.getDeclaredMethod("endpoint"))));
+        Function<AnnotatedElement, DocumentationResolution> resolver =
+                source -> {
+                    if (source == GroupA.class || source == GroupB.class) {
+                        String name = ((Class<?>) source).getSimpleName();
+                        return new DocumentationResolution(
+                                List.of(new DocumentationBlock("text", name, Map.of())),
+                                List.of(new DocumentationWarning("TEST", name, null, name)));
+                    }
+                    return DocumentationResolution.empty();
+                };
+        MuonicaEndpointScanner scanner =
+                new MuonicaEndpointScanner(
+                        mappings,
+                        mock(ApplicationContext.class),
+                        new MockEnvironment(),
+                        documentation(),
+                        resolver);
+
+        var groups = scanner.scan().groups();
+        assertEquals(1, groups.size());
+        var group = groups.get(0);
+        assertEquals("Shared", group.name());
+        assertEquals("Description", group.description());
+        assertEquals(
+                List.of("/a", "/b", "/c"),
+                group.endpoints().stream().map(endpoint -> endpoint.path()).toList());
+        assertEquals(
+                List.of("GroupA", "GroupB"),
+                group.documentationBlocks().stream().map(DocumentationBlock::content).toList());
+        assertEquals(2, group.documentationWarnings().size());
+        assertEquals("GroupA", group.endpoints().get(0).documentationBlocks().get(0).content());
+        assertEquals("GroupB", group.endpoints().get(1).documentationBlocks().get(0).content());
+    }
+
+    @Test
+    void warnsAndOmitsConflictingGroupDescriptions() throws Exception {
+        RequestMappingHandlerMapping mappings = mock(RequestMappingHandlerMapping.class);
+        when(mappings.getHandlerMethods())
+                .thenReturn(
+                        Map.of(
+                                RequestMappingInfo.paths("/a").build(),
+                                        new HandlerMethod(
+                                                new GroupA(),
+                                                GroupA.class.getDeclaredMethod("endpoint")),
+                                RequestMappingInfo.paths("/d").build(),
+                                        new HandlerMethod(
+                                                new GroupD(),
+                                                GroupD.class.getDeclaredMethod("endpoint"))));
+        var scanner =
+                new MuonicaEndpointScanner(
+                        mappings,
+                        mock(ApplicationContext.class),
+                        new MockEnvironment(),
+                        documentation(),
+                        ignored -> DocumentationResolution.empty());
+        var group = scanner.scan().groups().get(0);
+        assertNull(group.description());
+        assertEquals("CONFLICTING_GROUP_DESCRIPTIONS", group.documentationWarnings().get(0).type());
+    }
 
     @Test
     void resolvesControllerDocumentationOnceForAllControllerEndpoints() throws Exception {
@@ -244,6 +321,34 @@ class MuonicaEndpointScannerTest {
         @RequestMapping(path = "/second", method = RequestMethod.GET)
         public String second() {
             return "second";
+        }
+    }
+
+    @MuonicaGroup(name = "Shared", description = "Description")
+    static final class GroupA {
+        public String endpoint() {
+            return "a";
+        }
+    }
+
+    @MuonicaGroup(name = "Shared", description = "Description")
+    static final class GroupB {
+        public String endpoint() {
+            return "b";
+        }
+    }
+
+    @MuonicaGroup(name = "Shared")
+    static final class GroupC {
+        public String endpoint() {
+            return "c";
+        }
+    }
+
+    @MuonicaGroup(name = "Shared", description = "Other")
+    static final class GroupD {
+        public String endpoint() {
+            return "d";
         }
     }
 

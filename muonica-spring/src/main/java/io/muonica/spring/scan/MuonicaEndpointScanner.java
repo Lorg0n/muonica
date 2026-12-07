@@ -153,13 +153,24 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
                                 endpoints,
                                 groupDocumentation));
 
+        Map<Object, List<ApiGroup>> groupedControllers = new LinkedHashMap<>();
+        endpoints.forEach((controller, controllerEndpoints) -> {
+            MuonicaGroup annotation = controller.getAnnotation(MuonicaGroup.class);
+            Object key =
+                    annotation != null && !annotation.name().isBlank()
+                            ? annotation.name()
+                            : controller;
+            groupedControllers
+                    .computeIfAbsent(key, ignored -> new ArrayList<>())
+                    .add(
+                            group(
+                                    controller,
+                                    controllerEndpoints,
+                                    groupDocumentation.get(controller)));
+        });
         List<ApiGroup> groups =
-                endpoints.entrySet().stream()
-                        .map(entry ->
-                                group(
-                                        entry.getKey(),
-                                        entry.getValue(),
-                                        groupDocumentation.get(entry.getKey())))
+                groupedControllers.values().stream()
+                        .map(MuonicaEndpointScanner::mergeGroups)
                         .sorted(Comparator.comparing(ApiGroup::name))
                         .toList();
         DocumentationPages pages = documentationPages(groups);
@@ -341,6 +352,47 @@ public final class MuonicaEndpointScanner implements SmartInitializingSingleton 
                 sortedEndpoints,
                 documentation.blocks(),
                 documentation.warnings());
+    }
+
+    private static ApiGroup mergeGroups(List<ApiGroup> groups) {
+        if (groups.size() == 1) {
+            return groups.get(0);
+        }
+        String name = groups.get(0).name();
+        List<String> descriptions =
+                groups.stream()
+                        .map(ApiGroup::description)
+                        .filter(java.util.Objects::nonNull)
+                        .distinct()
+                        .toList();
+        List<DocumentationWarning> warnings =
+                new ArrayList<>(
+                        groups.stream()
+                                .flatMap(group -> group.documentationWarnings().stream())
+                                .distinct()
+                                .toList());
+        if (descriptions.size() > 1) {
+            warnings.add(
+                    new DocumentationWarning(
+                            "CONFLICTING_GROUP_DESCRIPTIONS",
+                            name,
+                            null,
+                            "Controllers in group '" + name + "' declare different descriptions"));
+        }
+        return new ApiGroup(
+                name,
+                descriptions.size() == 1 ? descriptions.get(0) : null,
+                groups.stream()
+                        .flatMap(group -> group.endpoints().stream())
+                        .sorted(
+                                Comparator.comparing(ApiEndpoint::path)
+                                        .thenComparing(ApiEndpoint::method))
+                        .toList(),
+                groups.stream()
+                        .flatMap(group -> group.documentationBlocks().stream())
+                        .distinct()
+                        .toList(),
+                warnings);
     }
 
     private Class<?> projectClass() {
